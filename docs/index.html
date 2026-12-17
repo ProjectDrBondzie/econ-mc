@@ -238,7 +238,7 @@ function drawHistogram(res) {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Mean estimate line (gold)
+  // Estimated &beta;<sub>1</sub> (&beta;&#770;<sub>1</sub>) line (gold)
   const xMean = Math.max(padL, Math.min(W - padR, xOf(res.mean_b1)));
   ctx.strokeStyle = '#D4A017';
   ctx.lineWidth = 2;
@@ -254,7 +254,7 @@ function drawHistogram(res) {
 
   document.getElementById('histNote').innerHTML =
     'Red dashed = True &beta;<sub>1</sub> (' + res.beta1_true.toFixed(3) +
-    ') &middot; Gold = Mean estimate (' + res.mean_b1.toFixed(4) +
+    ') &middot; Gold = Estimated &beta;<sub>1</sub> (&beta;&#770;<sub>1</sub>) (' + res.mean_b1.toFixed(4) +
     ') &middot; SD = ' + res.sd_b1.toFixed(4);
 }
 
@@ -327,7 +327,7 @@ function renderResults(res) {
   add('N', res.n);
   add('Replications', res.reps);
   add('True &beta;<sub>1</sub>', res.beta1_true.toFixed(4));
-  add('Mean estimate', res.mean_b1.toFixed(6));
+  add('Estimated &beta;<sub>1</sub> (&beta;&#770;<sub>1</sub>)', res.mean_b1.toFixed(6));
   add('Bias', res.bias_b1.toExponential(3));
   add('Empirical SD', res.sd_b1.toFixed(6));
   add('RMSE', res.rmse_b1.toFixed(6));
@@ -420,3 +420,4 @@ document.getElementById('csvBtn').addEventListener('click', () => {
 </script>
 </body>
 </html>
+
