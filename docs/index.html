@@ -24,7 +24,7 @@
   .presets { display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem; }
   .preset-btn { padding:0.45rem 0.75rem; font-size:0.82rem; font-weight:600; border-radius:999px; cursor:pointer; border:1px solid var(--ou-green); background:#E8F2EF; color:var(--ou-dark-green); }
   .preset-btn:hover { background:var(--ou-green); color:#fff; }
-  .form { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:0.85rem; margin-bottom:1rem; align-items:end; }
+  .form { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:0.85rem; margin-bottom:1rem; align-items:end; }
   label { display:flex; flex-direction:column; font-size:0.86rem; font-weight:600; color:var(--ou-dark-green); gap:0.3rem; }
   input, select { padding:0.5rem; font-size:0.95rem; border:1px solid #B8CCC6; border-radius:6px; background:#fff; }
   input:focus, select:focus { outline:2px solid var(--ou-green); border-color:var(--ou-green); }
@@ -71,11 +71,13 @@
   .kpi-badge.bad { background:#FDE6E6; color:#7A1F1F; }
   .se-bars { margin:0.75rem 0 1rem; padding:0.75rem; background:#F8FBFA; border:1px solid var(--ou-border); border-radius:8px; }
   .se-bars h3 { margin:0 0 0.5rem; font-size:0.95rem; color:var(--ou-dark-green); }
-  .bar-row { display:grid; grid-template-columns:230px 1fr 90px; align-items:center; gap:0.5rem; margin:0.35rem 0; font-size:0.86rem; }
+  .bar-row { display:grid; grid-template-columns:240px 1fr 90px; align-items:center; gap:0.5rem; margin:0.35rem 0; font-size:0.86rem; }
   .bar-track { background:#E2ECE9; height:16px; border-radius:4px; overflow:hidden; }
   .bar-fill-emp { background:#0B3B2C; height:100%; }
   .bar-fill-cls { background:#C0392B; height:100%; }
   .bar-fill-rob { background:#00694E; height:100%; }
+  .bar-fill-hc2 { background:#1E8E5A; height:100%; }
+  .bar-fill-hc3 { background:#0B6E4F; height:100%; }
   .bar-fill-boot { background:#3B2C5E; height:100%; }
   .bar-val { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
   .code-tabs { display:flex; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap; align-items:center; }
@@ -106,7 +108,7 @@
 <header>
   <div class="logo-wrap"><img src="ohio-logo.jpg" alt="Ohio University Logo"></div>
   <h1>Econometric Monte Carlo Lab</h1>
-  <p>OLS &middot; HET/HC1 &middot; OVB &middot; IV/2SLS &middot; Panel FE/RE &middot; Logit/Probit &middot; AR(1) HAC &middot; DiD &middot; Bootstrap &middot; Real Data</p>
+  <p>OLS &middot; HC0–HC3 &middot; HET &middot; OVB &middot; IV/2SLS &middot; Panel FE/RE &middot; Logit/Probit &middot; AR(1) HAC &middot; DiD &middot; VIF &middot; Non-Normal Errors</p>
 </header>
 
 <main>
@@ -116,14 +118,15 @@
 
     <div class="presets">
       <button class="preset-btn" data-preset="ols">OLS &amp; Asymptotics</button>
-      <button class="preset-btn" data-preset="het">Heteroskedasticity + HC1</button>
+      <button class="preset-btn" data-preset="het">Heteroskedasticity + HC1/HC3</button>
       <button class="preset-btn" data-preset="ovb">Omitted Variable Bias</button>
       <button class="preset-btn" data-preset="ivweak">Weak vs Strong IV</button>
       <button class="preset-btn" data-preset="panel">Panel FE vs RE vs Pooled</button>
       <button class="preset-btn" data-preset="logit">Rare Credit Default (Logit)</button>
       <button class="preset-btn" data-preset="ar1">Serial Correlation + HAC</button>
       <button class="preset-btn" data-preset="did">Difference-in-Differences</button>
-      <button class="preset-btn" id="guidedBtn" style="background:#0B3B2C;color:#fff;">Start Guided Lab (Step 1/8)</button>
+      <button class="preset-btn" data-preset="vif">Multicollinearity / VIF</button>
+      <button class="preset-btn" id="guidedBtn" style="background:#0B3B2C;color:#fff;">Start Guided Lab (Step 1/9)</button>
     </div>
 
     <div id="guidedBox" class="guided-box" style="display:none">
@@ -143,7 +146,7 @@
       <label>Model / DGP
         <select id="model">
           <option value="0">OLS (Homoskedastic, &gamma; = 0)</option>
-          <option value="1">Heteroskedasticity + Robust HC1 SE</option>
+          <option value="1">Heteroskedasticity + Robust HC0–HC3 SE</option>
           <option value="6">Omitted Variable Bias (Short vs Long)</option>
           <option value="2">IV / 2SLS (Endogeneity &amp; Weak Instruments)</option>
           <option value="3">Panel FE vs RE vs Pooled OLS</option>
@@ -151,6 +154,7 @@
           <option value="5">Probit Credit Default (MLE + AME)</option>
           <option value="7">Serial Correlation AR(1) + Newey-West HAC</option>
           <option value="8">Difference-in-Differences (DiD)</option>
+          <option value="9">Multicollinearity &amp; VIF (Multiple Regression)</option>
         </select>
       </label>
       <label><span id="nLabel">N (sample size)</span><input id="n" type="number" value="50" min="2" step="1"></label>
@@ -158,11 +162,19 @@
       <label><span id="beta0Label">True &beta;<sub>0</sub> (intercept)</span><input id="beta0" type="number" value="1.0" step="0.1"></label>
       <label>True &beta;<sub>1</sub> (slope)<input id="beta1" type="number" value="0.5" step="0.1"></label>
       <label>Seed<input id="seed" type="number" value="42" step="1"></label>
+      <label>Error Distribution
+        <select id="errDist">
+          <option value="0">Normal N(0,1)</option>
+          <option value="1">Uniform (var=1)</option>
+          <option value="2">Student-t(5) (var=1)</option>
+          <option value="3">Skewed Chi-sq (var=1)</option>
+        </select>
+      </label>
       <label id="wrapP1" style="display:none"><span id="p1Label"></span><input id="p1" type="number" value="0.0" step="0.1"></label>
       <label id="wrapP2" style="display:none"><span id="p2Label"></span><input id="p2" type="number" value="0.0" step="0.1"></label>
       <label id="wrapT" style="display:none">T (Panel periods)<input id="tperiods" type="number" value="5" min="2" step="1"></label>
-      <label class="check-label" title="OLS/HET only: pairwise bootstrap SE (B=200)">
-        <input id="useBoot" type="checkbox"> Bootstrap SE (B=200)
+      <label class="check-label" title="OLS/HET only: pairwise bootstrap SE">
+        <input id="useBoot" type="checkbox"> Bootstrap SE
       </label>
     </div>
 
@@ -213,7 +225,7 @@
         <h2 style="border:none;margin:0">2. Sampling Distribution of &beta;&#770;<sub>1</sub></h2>
         <button class="btn-small" onclick="downloadPNG('histCanvas','econ_mc_histogram.png')">Download PNG</button>
       </div>
-      <canvas id="histCanvas" width="460" height="260"></canvas>
+      <canvas id="histCanvas" width="460" height="280"></canvas>
       <div class="note" id="histNote">Run a simulation to see the distribution across replications.</div>
     </div>
 
@@ -222,7 +234,7 @@
         <h2 style="border:none;margin:0">3. Convergence (RMSE &amp; |Bias| vs N)</h2>
         <button class="btn-small" onclick="downloadPNG('convCanvas','econ_mc_convergence.png')">Download PNG</button>
       </div>
-      <canvas id="convCanvas" width="460" height="260"></canvas>
+      <canvas id="convCanvas" width="460" height="280"></canvas>
       <div class="note" id="convNote">Convergence curve shown. Click the gold button again to hide.</div>
     </div>
   </div>
@@ -265,14 +277,24 @@
         <div class="bar-val" id="valEmp">&mdash;</div>
       </div>
       <div class="bar-row">
-        <div>Avg Classical SE <span class="subnote">Textbook OLS SE (assumes constant variance)</span></div>
+        <div>Avg Classical SE <span class="subnote">Textbook OLS SE (assumes homoskedasticity)</span></div>
         <div class="bar-track"><div class="bar-fill-cls" id="barCls"></div></div>
         <div class="bar-val" id="valCls">&mdash;</div>
       </div>
       <div class="bar-row">
-        <div id="robLabel">Avg Robust HC1 SE <span class="subnote">White / heteroskedasticity-robust SE</span></div>
+        <div id="robLabel">Avg HC1 SE <span class="subnote">White / heteroskedasticity-robust SE (n/(n-2) corrected)</span></div>
         <div class="bar-track"><div class="bar-fill-rob" id="barRob"></div></div>
         <div class="bar-val" id="valRob">&mdash;</div>
+      </div>
+      <div class="bar-row" id="hc2Row" style="display:none">
+        <div>Avg HC2 SE <span class="subnote">Leverage-corrected robust SE: e²/(1-h)</span></div>
+        <div class="bar-track"><div class="bar-fill-hc2" id="barHc2"></div></div>
+        <div class="bar-val" id="valHc2">&mdash;</div>
+      </div>
+      <div class="bar-row" id="hc3Row" style="display:none">
+        <div>Avg HC3 SE <span class="subnote">Strong small-sample robust SE: e²/(1-h)²</span></div>
+        <div class="bar-track"><div class="bar-fill-hc3" id="barHc3"></div></div>
+        <div class="bar-val" id="valHc3">&mdash;</div>
       </div>
       <div class="bar-row" id="bootBarRow" style="display:none">
         <div>Avg Bootstrap SE <span class="subnote">Pairwise bootstrap (B resamples)</span></div>
@@ -306,13 +328,16 @@
       <button class="code-tab active" data-lang="stata">Stata</button>
       <button class="code-tab" data-lang="r">R</button>
       <button class="code-tab" data-lang="python">Python</button>
+      <label class="check-label" style="margin-left:0.75rem;padding:0">
+        <input id="fullLoopChk" type="checkbox" checked> Full MC Loop (R reps)
+      </label>
       <button class="btn-secondary" id="copyCodeBtn" style="margin-left:auto">Copy Code</button>
     </div>
     <pre class="code-box" id="codeBox">Run a simulation to generate Stata / R / Python companion code.</pre>
   </div>
 
   <div class="card">
-    <h2>7. Real Data Lab: Upload CSV &amp; Compare Classical vs HC1</h2>
+    <h2>7. Real Data Lab: Upload CSV &amp; Compare Classical vs HC1/HC3</h2>
     <div class="note" style="margin-bottom:0.6rem">Upload a CSV with a header row and at least two numeric columns. Choose Y, X, and an optional transformation, then run OLS.</div>
     <div class="form">
       <label>CSV File<input id="csvFile" type="file" accept=".csv,text/csv"></label>
@@ -348,6 +373,8 @@
       <div class="refs-list">
         <p class="ref-item">Angrist, J. D., &amp; Pischke, J.-S. (2009). <em>Mostly harmless econometrics: An empiricist's companion</em>. Princeton University Press.</p>
         <p class="ref-item">Arellano, M. (1987). Computing robust standard errors for within-groups estimators. <em>Oxford Bulletin of Economics and Statistics, 49</em>(4), 431&ndash;434.</p>
+        <p class="ref-item">Davidson, R., &amp; MacKinnon, J. G. (1993). <em>Estimation and inference in econometrics</em>. Oxford University Press.</p>
+        <p class="ref-item">Efron, B., &amp; Tibshirani, R. J. (1993). <em>An introduction to the bootstrap</em>. Chapman &amp; Hall.</p>
         <p class="ref-item">Gujarati, D. N., &amp; Porter, D. C. (2009). <em>Basic econometrics</em> (5th ed.). McGraw-Hill/Irwin.</p>
         <p class="ref-item">MacKinnon, J. G., &amp; White, H. (1985). Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties. <em>Journal of Econometrics, 29</em>(3), 305&ndash;325. https://doi.org/10.1016/0304-4076(85)90158-7</p>
         <p class="ref-item">Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. <em>Econometrica, 55</em>(3), 703&ndash;708. https://doi.org/10.2307/1913610</p>
@@ -392,10 +419,12 @@ var repsEl = document.getElementById('reps');
 var beta0El = document.getElementById('beta0');
 var beta1El = document.getElementById('beta1');
 var seedEl = document.getElementById('seed');
+var errDistEl = document.getElementById('errDist');
 var p1El = document.getElementById('p1');
 var p2El = document.getElementById('p2');
 var tEl = document.getElementById('tperiods');
 var useBootEl = document.getElementById('useBoot');
+var fullLoopChk = document.getElementById('fullLoopChk');
 var wrapP1 = document.getElementById('wrapP1');
 var wrapP2 = document.getElementById('wrapP2');
 var wrapT = document.getElementById('wrapT');
@@ -420,16 +449,19 @@ var pinsTable = document.getElementById('pinsTable');
 var overlayWrap = document.getElementById('overlayWrap');
 var overlayCanvas = document.getElementById('overlayCanvas');
 
+var ERR_NAMES = ['Normal N(0,1)', 'Uniform (var=1)', 'Student-t(5) (var=1)', 'Skewed Chi-sq (var=1)'];
+
 var MODEL_META = {
-  0: { formula:'y = \u03b2\u2080 + \u03b2\u2081x + \u03b5,  \u03b5 ~ N(0,1),  x ~ N(0,1)  [Homoskedastic]', hint:'Classical OLS: unbiased and consistent. Empirical SD matches Classical SE; 95% coverage ~95%.', showP1:false, showP2:false, showT:false, p1Label:'', p2Label:'', nLabel:'N (sample size)', b0Label:'True \u03b2\u2080 (intercept)', defaults:{n:50,reps:10000,b0:1.0,b1:0.5,p1:0,p2:0,t:5,seed:42} },
-  1: { formula:'y = \u03b2\u2080 + \u03b2\u2081x + \u03b5,  \u03b5 ~ N(0, 1 + \u03b3x\u00b2)', hint:'When \u03b3 > 0: Classical SE is too small vs Empirical SD; coverage drops. Robust HC1 SE matches Empirical SD and restores ~95% coverage.', showP1:true, showP2:false, showT:false, p1Label:'\u03b3 (Heteroskedasticity strength; 0=off, 4=strong)', p2Label:'', nLabel:'N (sample size)', b0Label:'True \u03b2\u2080 (intercept)', defaults:{n:50,reps:10000,b0:1.0,b1:0.5,p1:4.0,p2:0,t:5,seed:42} },
+  0: { formula:'y = \u03b2\u2080 + \u03b2\u2081x + \u03b5,  \u03b5 ~ chosen dist (var=1),  x ~ N(0,1)  [Homoskedastic]', hint:'Classical OLS: unbiased under ZCM; classical SE exact under homoskedasticity; t_{N-2} gives finite-sample 95% coverage.', showP1:false, showP2:false, showT:false, p1Label:'', p2Label:'', nLabel:'N (sample size)', b0Label:'True \u03b2\u2080 (intercept)', defaults:{n:50,reps:10000,b0:1.0,b1:0.5,p1:0,p2:0,t:5,seed:42} },
+  1: { formula:'y = \u03b2\u2080 + \u03b2\u2081x + \u03b5,  \u03b5 ~ N(0, 1 + \u03b3x\u00b2)', hint:'Heteroskedasticity (\u03b3>0): OLS unbiased; Classical SE too small; HC1/HC2/HC3 + t_{df} compare small-sample robust inference.', showP1:true, showP2:false, showT:false, p1Label:'\u03b3 (Heteroskedasticity strength; 0=off, 4=strong)', p2Label:'', nLabel:'N (sample size)', b0Label:'True \u03b2\u2080 (intercept)', defaults:{n:50,reps:10000,b0:1.0,b1:0.5,p1:4.0,p2:0,t:5,seed:42} },
   6: { formula:'x\u2081 ~ N(0,1), x\u2082 = \u03c1x\u2081 + \u221a(1-\u03c1\u00b2)w;  y = \u03b2\u2080 + \u03b2\u2081x\u2081 + \u03b2\u2082x\u2082 + u', hint:'OVB = \u03b2\u2082\u03c1. Bias does NOT vanish as N grows until x\u2082 is included.', showP1:true, showP2:true, showT:false, p1Label:'\u03c1 (Corr(x\u2081,x\u2082))', p2Label:'\u03b2\u2082 (Omitted variable coef)', nLabel:'N (sample size)', b0Label:'True \u03b2\u2080', defaults:{n:100,reps:5000,b0:1.0,b1:0.5,p1:0.6,p2:0.8,t:5,seed:42} },
-  2: { formula:'x = 0.5 + \u03c0\u2081z + v;  y = \u03b2\u2080 + \u03b2\u2081x + u;  Corr(u,v)=\u03c1', hint:'Endogeneity biases OLS. IV removes bias with strong instrument (First-stage F > 10). Weak instrument causes IV bias and bad coverage.', showP1:true, showP2:true, showT:false, p1Label:'\u03c1 (Endogeneity)', p2Label:'\u03c0\u2081 (Instrument strength)', nLabel:'N (sample size)', b0Label:'True \u03b2\u2080', defaults:{n:100,reps:5000,b0:1.0,b1:0.5,p1:0.8,p2:0.5,t:5,seed:42} },
+  2: { formula:'x = 0.5 + \u03c0\u2081z + v;  y = \u03b2\u2080 + \u03b2\u2081x + u;  Corr(u,v)=\u03c1', hint:'Endogeneity biases OLS. IV removes asymptotic bias with strong instrument (First-stage F > 10). Weak instruments distort IV inference.', showP1:true, showP2:true, showT:false, p1Label:'\u03c1 (Endogeneity)', p2Label:'\u03c0\u2081 (Instrument strength)', nLabel:'N (sample size)', b0Label:'True \u03b2\u2080', defaults:{n:100,reps:5000,b0:1.0,b1:0.5,p1:0.8,p2:0.5,t:5,seed:42} },
   3: { formula:'y_it = \u03b2\u2080 + \u03b2\u2081x_it + c_i + u_it;  c_i = \u03c1_FE \u03bc_i + ...', hint:'Correlated c_i biases Pooled OLS; FE (Within) is unbiased; RE is efficient when \u03c1_FE=0 but biased when correlated.', showP1:true, showP2:false, showT:true, p1Label:'\u03c1_FE (Corr(c_i, x_it))', p2Label:'', nLabel:'N (entities)', b0Label:'True \u03b2\u2080', defaults:{n:30,reps:3000,b0:1.0,b1:0.5,p1:0.8,p2:0,t:5,seed:42} },
   4: { formula:'P(y=1|x) = 1 / (1 + exp(-(\u03b2\u2080 + \u03b2\u2081x))),  x ~ N(0,1)', hint:'Logit MLE. Try \u03b2\u2080 = -2.5 for rare defaults. Reports convergence and AME bias.', showP1:false, showP2:false, showT:false, p1Label:'', p2Label:'', nLabel:'N (sample size)', b0Label:'True \u03b2\u2080 (negative=rare)', defaults:{n:200,reps:2000,b0:-2.5,b1:1.0,p1:0,p2:0,t:5,seed:42} },
   5: { formula:'P(y=1|x) = \u03a6(\u03b2\u2080 + \u03b2\u2081x),  x ~ N(0,1)', hint:'Probit MLE for binary credit default. Compare with Logit.', showP1:false, showP2:false, showT:false, p1Label:'', p2Label:'', nLabel:'N (sample size)', b0Label:'True \u03b2\u2080 (negative=rare)', defaults:{n:200,reps:2000,b0:-0.5,b1:1.0,p1:0,p2:0,t:5,seed:42} },
-  7: { formula:'y_t = \u03b2\u2080 + \u03b2\u2081x_t + u_t,  u_t = \u03c1u_{t-1} + e_t,  e_t ~ N(0,1)', hint:'Serial correlation makes Classical SE too small and coverage drop. Newey-West HAC SE (Bartlett kernel) restores valid coverage.', showP1:true, showP2:true, showT:false, p1Label:'\u03c1_AR (Serial correlation)', p2Label:'HAC lag L (0 = automatic)', nLabel:'N (time periods)', b0Label:'True \u03b2\u2080', defaults:{n:200,reps:3000,b0:1.0,b1:0.5,p1:0.7,p2:0,t:5,seed:42} },
-  8: { formula:'y_it = \u03b1 + \u03b3D_i + \u03bbPost_t + \u03c4(D_i*Post_t) + \u03b4(D_i*Post_t) + c_i + u_it', hint:'Naive post-only difference is biased by baseline gap \u03b3 and trend violation \u03b4. DiD cancels c_i, but bias = \u03b4 when parallel trends fail.', showP1:true, showP2:true, showT:false, p1Label:'\u03b4 (Parallel trends violation)', p2Label:'\u03b3 (Baseline treated-control gap)', nLabel:'N (entities)', b0Label:'True \u03b1', defaults:{n:100,reps:3000,b0:1.0,b1:0.5,p1:0.4,p2:1.0,t:5,seed:42} }
+  7: { formula:'y_t = \u03b2\u2080 + \u03b2\u2081x_t + u_t,  u_t = \u03c1u_{t-1} + e_t,  e_t ~ chosen dist', hint:'Serial correlation makes Classical SE too small and coverage drop. Newey-West HAC SE restores valid coverage.', showP1:true, showP2:true, showT:false, p1Label:'\u03c1_AR (Serial correlation)', p2Label:'HAC lag L (0 = automatic)', nLabel:'N (time periods)', b0Label:'True \u03b2\u2080', defaults:{n:200,reps:3000,b0:1.0,b1:0.5,p1:0.7,p2:0,t:5,seed:42} },
+  8: { formula:'y_it = \u03b1 + \u03b3D_i + \u03bbPost_t + \u03c4(D_i*Post_t) + \u03b4(D_i*Post_t) + c_i + u_it', hint:'Naive post-only difference is biased by baseline gap \u03b3 and trend violation \u03b4. DiD cancels c_i, but bias = \u03b4 when parallel trends fail.', showP1:true, showP2:true, showT:false, p1Label:'\u03b4 (Parallel trends violation)', p2Label:'\u03b3 (Baseline treated-control gap)', nLabel:'N (entities)', b0Label:'True \u03b1', defaults:{n:100,reps:3000,b0:1.0,b1:0.5,p1:0.4,p2:1.0,t:5,seed:42} },
+  9: { formula:'x\u2081 ~ N(0,1), x\u2082 = \u03c1x\u2081 + \u221a(1-\u03c1\u00b2)w;  y = \u03b2\u2080 + \u03b2\u2081x\u2081 + u (x\u2082 irrelevant)', hint:'Multicollinearity: true \u03b2\u2081 stays unbiased, but SE/SD inflate by \u221aVIF where VIF = 1/(1-\u03c1\u00b2).', showP1:true, showP2:false, showT:false, p1Label:'\u03c1 (Corr(x\u2081,x\u2082); VIF=1/(1-\u03c1\u00b2))', p2Label:'', nLabel:'N (sample size)', b0Label:'True \u03b2\u2080', defaults:{n:100,reps:3000,b0:1.0,b1:0.5,p1:0.8,p2:0,t:5,seed:42} }
 };
 
 function setSweepVisible(show) {
@@ -459,6 +491,7 @@ function updateModelUI(applyDefaults) {
   formulaCard.textContent = meta.formula; modelHint.textContent = meta.hint;
   useBootEl.disabled = !(m === 0 || m === 1);
   if (m !== 0 && m !== 1) useBootEl.checked = false;
+  errDistEl.disabled = (m === 4 || m === 5);
   if (applyDefaults) {
     var d = meta.defaults;
     nEl.value=d.n; repsEl.value=d.reps; beta0El.value=d.b0; beta1El.value=d.b1;
@@ -490,6 +523,7 @@ function getInputs() {
     beta1: parseFloat(beta1El.value),
     param1: 0, param2: 0,
     bootstrap_B: ((m === 0 || m === 1) && useBootEl.checked) ? 200 : 0,
+    err_dist: parseInt(errDistEl.value, 10) || 0,
     seed: parseFloat(seedEl.value)
   };
   if (m===1) inp.param1 = Math.max(0, parseFloat(p1El.value));
@@ -498,13 +532,14 @@ function getInputs() {
   else if (m===6) { inp.param1 = parseFloat(p1El.value); inp.param2 = parseFloat(p2El.value); }
   else if (m===7) { inp.param1 = parseFloat(p1El.value); inp.param2 = Math.max(0, parseFloat(p2El.value)); }
   else if (m===8) { inp.param1 = parseFloat(p1El.value); inp.param2 = parseFloat(p2El.value); }
+  else if (m===9) inp.param1 = parseFloat(p1El.value);
   return inp;
 }
 function callWasm(inp) {
   var ptr = Module._run_simulation_json(
     inp.model_id, inp.n, inp.reps, inp.t_periods,
     inp.beta0, inp.beta1, inp.param1, inp.param2,
-    inp.seed, inp.bootstrap_B || 0
+    inp.seed, inp.bootstrap_B || 0, inp.err_dist || 0
   );
   return JSON.parse(Module.UTF8ToString(ptr));
 }
@@ -515,7 +550,7 @@ function drawHistogram(res) {
   ctx.clearRect(0,0,W,H); ctx.fillStyle='#FAFDFC'; ctx.fillRect(0,0,W,H);
   var counts = res.hist_counts || [], maxC = 1;
   for (var i=0;i<counts.length;i++) if (counts[i]>maxC) maxC=counts[i];
-  var padL=40,padR=20,padT=20,padB=35, plotW=W-padL-padR, plotH=H-padT-padB;
+  var padL=42,padR=20,padT=28,padB=46, plotW=W-padL-padR, plotH=H-padT-padB;
   ctx.strokeStyle='#B8CCC6'; ctx.beginPath(); ctx.moveTo(padL,padT); ctx.lineTo(padL,H-padB); ctx.lineTo(W-padR,H-padB); ctx.stroke();
   var nBins = counts.length || 25, bw = plotW/nBins;
   for (var k=0;k<counts.length;k++){ var bh=(counts[k]/maxC)*plotH; ctx.fillStyle='#00694E'; ctx.fillRect(padL+k*bw,H-padB-bh,Math.max(1,bw-1),bh); }
@@ -528,13 +563,19 @@ function drawHistogram(res) {
   ctx.fillStyle='#1A2B25'; ctx.font='11px system-ui';
   ctx.fillText(res.hist_min.toFixed(2), padL-10, H-12);
   ctx.fillText(res.hist_max.toFixed(2), W-padR-30, H-12);
+  ctx.textAlign = 'center';
+  ctx.fillText('Estimated \u03b2\u0302\u2081', padL + plotW/2, H - 4);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#C0392B'; ctx.fillText('\u2014 True \u03b2\u2081 = ' + res.beta1_true.toFixed(3), padL + 4, padT + 12);
+  ctx.fillStyle = '#D4A017'; ctx.fillText('\u2014 E[\u03b2\u0302\u2081] = ' + res.mean_b1.toFixed(4), padL + 4, padT + 25);
+  ctx.fillStyle = '#1A2B25';
   document.getElementById('histNote').innerHTML = 'Red dashed = True \u03b2\u2081 ('+res.beta1_true.toFixed(3)+') &middot; Gold = E[\u03b2\u0302\u2081] ('+res.mean_b1.toFixed(4)+') &middot; Empirical SD = '+res.sd_b1.toFixed(4);
 }
 
 function drawConvergence(sweep) {
   var c=document.getElementById('convCanvas'), ctx=c.getContext('2d');
   var W=c.width,H=c.height; ctx.clearRect(0,0,W,H); ctx.fillStyle='#FAFDFC'; ctx.fillRect(0,0,W,H);
-  var padL=45,padR=32,padT=20,padB=35, plotW=W-padL-padR, plotH=H-padT-padB;
+  var padL=45,padR=32,padT=26,padB=46, plotW=W-padL-padR, plotH=H-padT-padB;
   var maxY=0.01;
   for (var i=0;i<sweep.length;i++){ if(sweep[i].rmse>maxY)maxY=sweep[i].rmse; if(Math.abs(sweep[i].bias)>maxY)maxY=Math.abs(sweep[i].bias); }
   maxY*=1.15;
@@ -547,8 +588,11 @@ function drawConvergence(sweep) {
   ctx.strokeStyle='#D4A017'; ctx.lineWidth=2; ctx.beginPath();
   for(var j=0;j<nPts;j++){ if(j===0)ctx.moveTo(xOf(j),yOf(Math.abs(sweep[j].bias))); else ctx.lineTo(xOf(j),yOf(Math.abs(sweep[j].bias))); } ctx.stroke();
   ctx.fillStyle='#1A2B25'; ctx.font='11px system-ui'; ctx.textAlign='center';
-  for(var k=0;k<nPts;k++){ ctx.fillStyle='#00694E'; ctx.beginPath(); ctx.arc(xOf(k),yOf(sweep[k].rmse),4,0,Math.PI*2); ctx.fill(); ctx.fillText('N='+sweep[k].n,xOf(k),H-12); }
+  for(var k=0;k<nPts;k++){ ctx.fillStyle='#00694E'; ctx.beginPath(); ctx.arc(xOf(k),yOf(sweep[k].rmse),4,0,Math.PI*2); ctx.fill(); ctx.fillText('N='+sweep[k].n,xOf(k),H-14); }
   ctx.textAlign='left'; ctx.fillText(maxY.toFixed(3),6,padT+8);
+  ctx.fillStyle='#00694E'; ctx.fillText('\u2014 RMSE', padL+4, padT+12);
+  ctx.fillStyle='#D4A017'; ctx.fillText('\u2014 |Bias|', padL+75, padT+12);
+  ctx.textAlign='center'; ctx.fillStyle='#1A2B25'; ctx.fillText('Sample size N', padL+plotW/2, H-4);
   document.getElementById('convNote').innerHTML='Green = RMSE &middot; Gold = |Bias|. As N \u2192 \u221e, RMSE shrinks toward 0 when consistent.';
 }
 
@@ -566,10 +610,10 @@ function runPowerStudy() {
       var cfg = {
         model_id:base.model_id, n:Ns[ni], reps:studyReps, t_periods:base.t_periods,
         beta0:base.beta0, beta1:betas[bi], param1:base.param1, param2:base.param2,
-        bootstrap_B:0, seed:base.seed
+        bootstrap_B:0, err_dist:base.err_dist, seed:base.seed
       };
       var r = callWasm(cfg);
-      var rej = r.rejection_rate;
+      var rej = r.rejection_classic;
       if (base.model_id===1 || base.model_id===7) rej = r.rejection_robust;
       pts.push({ beta:betas[bi], rej:rej });
       if (bi===0 && ni===Ns.length-1) {
@@ -580,7 +624,7 @@ function runPowerStudy() {
   }
   var c=document.getElementById('powerCanvas'), ctx=c.getContext('2d');
   var W=c.width,H=c.height; ctx.clearRect(0,0,W,H); ctx.fillStyle='#FAFDFC'; ctx.fillRect(0,0,W,H);
-  var padL=50,padR=25,padT=25,padB=40, plotW=W-padL-padR, plotH=H-padT-padB;
+  var padL=50,padR=25,padT=28,padB=46, plotW=W-padL-padR, plotH=H-padT-padB;
   ctx.strokeStyle='#B8CCC6'; ctx.beginPath(); ctx.moveTo(padL,padT); ctx.lineTo(padL,H-padB); ctx.lineTo(W-padR,H-padB); ctx.stroke();
   function xOf(b){ return padL + (b/0.8)*plotW; }
   function yOf(r){ return H-padB - r*plotH; }
@@ -593,99 +637,114 @@ function runPowerStudy() {
     ctx.fillStyle=cv.color; ctx.fillText('N='+cv.n, W-padR-60, padT+14+ci*15);
   }
   ctx.fillStyle='#1A2B25'; ctx.font='11px system-ui';
-  for(var bi2=0;bi2<betas.length;bi2++){ ctx.fillText(betas[bi2].toFixed(1), xOf(betas[bi2])-10, H-14); }
-  ctx.fillText('Rejection Rate (Size/Power)', 8, padT+8);
-  var tbl = '<table><thead><tr><th>N</th><th style="text-align:right">Classical Size under H\u2080 (\u03b2\u2081=0)</th><th style="text-align:right">Robust/HAC Size under H\u2080</th><th style="text-align:right">Nominal Target</th></tr></thead><tbody>';
+  for(var bi2=0;bi2<betas.length;bi2++){ ctx.fillText(betas[bi2].toFixed(1), xOf(betas[bi2])-10, H-16); }
+  ctx.textAlign='center'; ctx.fillText('True \u03b2\u2081', padL+plotW/2, H-4); ctx.textAlign='left';
+  ctx.fillText('Rejection Rate (Size at 0 / Power > 0)', padL+4, padT+8);
+  var tbl = '<table><thead><tr><th>N</th><th style="text-align:right">Classical Size H\u2080 (\u03b2\u2081=0)</th><th style="text-align:right">Robust/HAC Size H\u2080</th><th style="text-align:right">Nominal</th></tr></thead><tbody>';
   tbl += '<tr><td>'+sizeRow.n+'</td><td class="val">'+(sizeRow.classic_size*100).toFixed(2)+'%</td><td class="val">'+(sizeRow.robust_size*100).toFixed(2)+'%</td><td class="val">5.00%</td></tr></tbody></table>';
   document.getElementById('powerTableWrap').innerHTML = tbl;
-  document.getElementById('powerNote').innerHTML = 'Power Curves across N (reps='+studyReps+'). At True \u03b2\u2081=0, rejection rate is Test Size (should be ~5%).';
+  document.getElementById('powerNote').innerHTML = 'Power Curves across N (reps='+studyReps+'). At True \u03b2\u2081=0, rejection rate is Test Size (should be ~5%); at \u03b2\u2081>0, rejection rate is Power.';
 }
 
 function generateCode(inp) {
   var m = inp.model_id;
   var n = inp.n || 100;
+  var R = inp.reps || 10000;
   var seed = inp.seed || 42;
   var b0 = inp.beta0, b1 = inp.beta1, p1 = inp.param1, p2 = inp.param2;
+  var full = fullLoopChk && fullLoopChk.checked;
+  var errId = inp.err_dist || 0;
 
   if (currentCodeLang === 'stata') {
-    var stHead = '* Self-contained synthetic DGP matching Econ-MC Lab (N=' + n + ', seed=' + seed + ')\nclear\nset obs ' + n + '\nset seed ' + seed + '\n';
-    if (m===0||m===1) {
-      var g = (m===1 ? p1 : 0);
-      return stHead + 'gen double x = rnormal()\ngen double eps = sqrt(1 + ' + g + '*x^2)*rnormal()\ngen double y = ' + b0 + ' + ' + b1 + '*x + eps\n\n* OLS Classical vs Robust HC1\nreg y x\nreg y x, robust';
+    var errSt = (errId === 0) ? 'rnormal()' : (errId === 1 ? '(runiform()*2-1)*sqrt(3)' : (errId === 2 ? 'rnormal()/sqrt(rchi2(5)/5)*sqrt(3/5)' : '(rchi2(3)-3)/sqrt(6)'));
+    if (!full) {
+      var stHead = '* Single synthetic sample matching Econ-MC Lab (N=' + n + ', seed=' + seed + ')\nclear\nset obs ' + n + '\nset seed ' + seed + '\n';
+      if (m===0||m===1) {
+        var g = (m===1 ? p1 : 0);
+        return stHead + 'gen double x = rnormal()\ngen double eps = sqrt(1 + ' + g + '*x^2)*(' + errSt + ')\ngen double y = ' + b0 + ' + ' + b1 + '*x + eps\n\nreg y x\nreg y x, robust';
+      }
+      return stHead + '* For full simulation loop check "Full MC Loop (R reps)"';
     }
-    if (m===6) return stHead + 'gen double x1 = rnormal()\ngen double x2 = ' + p1 + '*x1 + sqrt(1-(' + p1 + ')^2)*rnormal()\ngen double y = ' + b0 + ' + ' + b1 + '*x1 + ' + p2 + '*x2 + rnormal()\n\n* Short vs Long\nreg y x1\nreg y x1 x2';
-    if (m===2) return stHead + 'gen double z = rnormal()\ngen double v = rnormal()\ngen double u = ' + p1 + '*v + sqrt(1-(' + p1 + ')^2)*rnormal()\ngen double x = 0.5 + ' + p2 + '*z + v\ngen double y = ' + b0 + ' + ' + b1 + '*x + u\n\nreg y x\nivregress 2sls y (x = z)\nestat first';
-    if (m===3) return '* Create panel (N=' + n + ', T=' + (inp.t_periods||5) + ')\nclear\nset seed ' + seed + '\nset obs ' + n + '\ngen id = _n\nexpand ' + (inp.t_periods||5) + '\nby id: gen t = _n\ngen double mu = rnormal()\nby id: replace mu = mu[1]\ngen double ci = ' + p1 + '*mu + sqrt(1-(' + p1 + ')^2)*rnormal()\ngen double x = mu + rnormal()\ngen double y = ' + b0 + ' + ' + b1 + '*x + ci + rnormal()\n\nxtset id t\nreg y x\nxtreg y x, fe vce(cluster id)\nxtreg y x, re';
-    if (m===7) return stHead + 'gen double x = rnormal()\ngen double u = 0\nreplace u = ' + p1 + '*u[_n-1] + rnormal() in 2/' + n + '\ngen double y = ' + b0 + ' + ' + b1 + '*x + u\n\nreg y x\nnewey y x, lag(4)';
-    if (m===8) return '* DiD synthetic data\nclear\nset obs ' + n + '\nset seed ' + seed + '\ngen id = _n\ngen treated = (id <= ' + Math.floor(n/2) + ')\ngen post = mod(id, 2)\ngen double c_i = rnormal()\ngen double y = ' + b0 + ' + ' + p2 + '*treated + 0.5*post + (' + b1 + ' + ' + p1 + ')*treated*post + c_i + rnormal()\n\nreg y i.treated##i.post, robust\nxtset id\nxtreg y i.post##i.treated, fe';
-    return stHead + 'gen double x = rnormal()\ngen double eta = ' + b0 + ' + ' + b1 + '*x\ngen double p = 1/(1+exp(-eta))\ngen double y = (runiform() < p)\n\nlogit y x, vce(robust)\nmargins, dydx(x)\nprobit y x, vce(robust)\nmargins, dydx(x)';
+    if (m===0||m===1) {
+      var g2 = (m===1 ? p1 : 0);
+      return '* Full Monte Carlo Loop in Stata (N=' + n + ', R=' + R + ', seed=' + seed + ')\nclear all\nset seed ' + seed + '\ncapture program drop mc_ols\nprogram define mc_ols, rclass\n    drop _all\n    set obs ' + n + '\n    gen double x = rnormal()\n    gen double eps = sqrt(1 + ' + g2 + '*x^2)*(' + errSt + ')\n    gen double y = ' + b0 + ' + ' + b1 + '*x + eps\n    quietly reg y x\n    return scalar b1 = _b[x]\n    return scalar se_cls = _se[x]\n    quietly reg y x, robust\n    return scalar se_hc1 = _se[x]\nend\nsimulate b1=r(b1) se_cls=r(se_cls) se_hc1=r(se_hc1), reps(' + R + '): mc_ols\nsummarize b1 se_cls se_hc1\ngen double bias = b1 - ' + b1 + '\nsummarize bias';
+    }
+    if (m===9) return '* VIF MC loop\nclear all\nset seed ' + seed + '\ncapture program drop mc_vif\nprogram define mc_vif, rclass\n    drop _all\n    set obs ' + n + '\n    gen double x1 = rnormal()\n    gen double x2 = ' + p1 + '*x1 + sqrt(1-(' + p1 + ')^2)*rnormal()\n    gen double y = ' + b0 + ' + ' + b1 + '*x1 + rnormal()\n    quietly reg y x1\n    return scalar sd_simple = _se[x1]\n    quietly reg y x1 x2\n    return scalar b1_long = _b[x1]\n    return scalar se_long = _se[x1]\n    return scalar vif = 1/(1-(' + p1 + ')^2)\nend\nsimulate sd_simple=r(sd_simple) b1_long=r(b1_long) se_long=r(se_long) vif=r(vif), reps(' + R + '): mc_vif\nsummarize sd_simple b1_long se_long vif';
+    return '* Full loop template for Model ' + m + '\n* See baseline OLS/HET loops above';
   }
 
   if (currentCodeLang === 'r') {
+    var errR = (errId===0?'rnorm(n)':(errId===1?'runif(n,-sqrt(3),sqrt(3))':(errId===2?'rt(n,5)*sqrt(3/5)':'(rchisq(n,3)-3)/sqrt(6)')));
     if (m===0||m===1) {
-      var g = (m===1 ? p1 : 0);
-      return 'library(sandwich)\nlibrary(lmtest)\n\nset.seed(' + seed + ')\nn <- ' + n + '\nx <- rnorm(n)\neps <- sqrt(1 + ' + g + ' * x^2) * rnorm(n)\ny <- ' + b0 + ' + ' + b1 + ' * x + eps\ndf <- data.frame(y = y, x = x)\n\n# If using your own CSV instead:\n# df <- read.csv("your_data.csv")\n\nmodel <- lm(y ~ x, data = df)\ncoeftest(model)                                      # Classical SE\ncoeftest(model, vcov = vcovHC(model, type = "HC1"))  # Robust HC1 SE';
+      var g3 = (m===1 ? p1 : 0);
+      if (!full) {
+        return 'library(sandwich)\nlibrary(lmtest)\n\nset.seed(' + seed + ')\nn <- ' + n + '\nx <- rnorm(n)\neps <- sqrt(1 + ' + g3 + ' * x^2) * (' + errR + ')\ny <- ' + b0 + ' + ' + b1 + ' * x + eps\ndf <- data.frame(y = y, x = x)\n\nmodel <- lm(y ~ x, data = df)\ncoeftest(model)\ncoeftest(model, vcov = vcovHC(model, type = "HC1"))\ncoeftest(model, vcov = vcovHC(model, type = "HC3"))';
+      }
+      return 'library(sandwich)\nlibrary(lmtest)\n\nset.seed(' + seed + ')\nR <- ' + R + '\nn <- ' + n + '\n\nsim_one <- function(i) {\n  x <- rnorm(n)\n  eps <- sqrt(1 + ' + g3 + ' * x^2) * (' + errR + ')\n  y <- ' + b0 + ' + ' + b1 + ' * x + eps\n  df <- data.frame(y = y, x = x)\n  m <- lm(y ~ x, data = df)\n  c(b1 = coef(m)[2], se_cls = sqrt(vcov(m)[2,2]), se_hc1 = sqrt(vcovHC(m, type="HC1")[2,2]), se_hc3 = sqrt(vcovHC(m, type="HC3")[2,2]))\n}\nres <- t(replicate(R, sim_one()))\ncolMeans(res)\napply(res, 2, sd)\nmean(res[,"b1"] - ' + b1 + ')\ntc <- qt(0.975, df = n - 2)\nmean(abs(res[,"b1"] - ' + b1 + ') <= tc * res[,"se_cls"])\nmean(abs(res[,"b1"] - ' + b1 + ') <= tc * res[,"se_hc3"])';
     }
-    if (m===6) return 'set.seed(' + seed + ')\nn <- ' + n + '\nx1 <- rnorm(n)\nx2 <- ' + p1 + ' * x1 + sqrt(1 - ' + p1 + '^2) * rnorm(n)\ny <- ' + b0 + ' + ' + b1 + ' * x1 + ' + p2 + ' * x2 + rnorm(n)\ndf <- data.frame(y = y, x1 = x1, x2 = x2)\n\nshort_fit <- lm(y ~ x1, data = df)\nlong_fit <- lm(y ~ x1 + x2, data = df)\nsummary(short_fit)\nsummary(long_fit)';
-    if (m===2) return 'library(ivreg)\nset.seed(' + seed + ')\nn <- ' + n + '\nz <- rnorm(n)\nv <- rnorm(n)\nu <- ' + p1 + ' * v + sqrt(1 - ' + p1 + '^2) * rnorm(n)\nx <- 0.5 + ' + p2 + ' * z + v\ny <- ' + b0 + ' + ' + b1 + ' * x + u\ndf <- data.frame(y = y, x = x, z = z)\n\nols <- lm(y ~ x, data = df)\niv <- ivreg(y ~ x | z, data = df)\nsummary(ols, diagnostics = TRUE)\nsummary(iv, diagnostics = TRUE)';
-    if (m===3) return 'library(plm)\nset.seed(' + seed + ')\nN <- ' + n + '; T <- ' + (inp.t_periods||5) + '\nid <- rep(1:N, each = T); tt <- rep(1:T, times = N)\nmu <- rep(rnorm(N), each = T)\nci <- ' + p1 + ' * mu + sqrt(1 - ' + p1 + '^2) * rep(rnorm(N), each = T)\nx <- mu + rnorm(N * T)\ny <- ' + b0 + ' + ' + b1 + ' * x + ci + rnorm(N * T)\ndf <- data.frame(id = id, t = tt, y = y, x = x)\n\npooled <- plm(y ~ x, data = df, model = "pooling", index = c("id", "t"))\nfe <- plm(y ~ x, data = df, model = "within", index = c("id", "t"))\nre <- plm(y ~ x, data = df, model = "random", index = c("id", "t"))\nsummary(pooled)\nsummary(fe)\nsummary(re)';
-    if (m===7) return 'library(sandwich)\nlibrary(lmtest)\nset.seed(' + seed + ')\nn <- ' + n + '\nx <- rnorm(n)\nu <- as.numeric(arima.sim(model = list(ar = ' + p1 + '), n = n))\ny <- ' + b0 + ' + ' + b1 + ' * x + u\ndf <- data.frame(y = y, x = x)\n\nmodel <- lm(y ~ x, data = df)\ncoeftest(model)\ncoeftest(model, vcov = NeweyWest(model, lag = 4, prewhite = FALSE))';
-    if (m===8) return 'library(fixest)\nset.seed(' + seed + ')\nN <- ' + n + '; T <- 2\nid <- rep(1:N, each = T); post <- rep(c(0, 1), times = N)\ntreated <- as.integer(id <= N / 2)\nci <- rep(rnorm(N), each = T)\ny <- ' + b0 + ' + ' + p2 + ' * treated + 0.5 * post + (' + b1 + ' + ' + p1 + ') * treated * post + ci + rnorm(N * T)\ndf <- data.frame(id = id, post = post, treated = treated, y = y)\n\ndid_fit <- feols(y ~ treated * post | id, data = df, cluster = "id")\nsummary(did_fit)';
-    return 'library(margins)\nset.seed(' + seed + ')\nn <- ' + n + '\nx <- rnorm(n)\np <- plogis(' + b0 + ' + ' + b1 + ' * x)\ny <- rbinom(n, 1, p)\ndf <- data.frame(y = y, x = x)\n\nlogit_fit <- glm(y ~ x, data = df, family = binomial("logit"))\nprobit_fit <- glm(y ~ x, data = df, family = binomial("probit"))\nsummary(logit_fit)\nsummary(probit_fit)\nsummary(margins(logit_fit))\nsummary(margins(probit_fit))';
+    if (m===9) return 'set.seed(' + seed + ')\nR <- ' + R + '; n <- ' + n + '\nrho <- ' + p1 + '\nsim_vif <- function(i) {\n  x1 <- rnorm(n)\n  x2 <- rho*x1 + sqrt(1-rho^2)*rnorm(n)\n  y <- ' + b0 + ' + ' + b1 + ' * x1 + rnorm(n)\n  m_s <- lm(y ~ x1)\n  m_l <- lm(y ~ x1 + x2)\n  c(sd_simple = summary(m_s)$coefficients[2,2], b1_long = coef(m_l)[2], se_long = summary(m_l)$coefficients[2,2])\n}\nres <- t(replicate(R, sim_vif()))\ncolMeans(res)\napply(res, 2, sd)\nVIF <- 1/(1-rho^2); VIF';
+    return 'set.seed(' + seed + ')\n# Full MC loop template for Model ' + m + ' (N=' + n + ', R=' + R + ')';
   }
 
-  if (m===0||m===1) {
-    var g = (m===1 ? p1 : 0);
-    return 'import numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\n\nnp.random.seed(' + seed + ')\nn = ' + n + '\nx = np.random.randn(n)\neps = np.sqrt(1 + ' + g + ' * x**2) * np.random.randn(n)\ny = ' + b0 + ' + ' + b1 + ' * x + eps\ndf = pd.DataFrame({"y": y, "x": x})\n# Or: df = pd.read_csv("your_data.csv")\n\nX = sm.add_constant(df["x"])\nres = sm.OLS(df["y"], X).fit()\nprint(res.summary())\nprint(res.get_robustcov_results(cov_type="HC1").summary())';
+  if (currentCodeLang === 'python') {
+    var errPy = (errId===0?'np.random.randn(n)':(errId===1?'np.random.uniform(-np.sqrt(3), np.sqrt(3), n)':(errId===2?'np.random.standard_t(5, n)*np.sqrt(3/5)':'(np.random.chisquare(3, n)-3)/np.sqrt(6)')));
+    if (m===0||m===1) {
+      var g4 = (m===1 ? p1 : 0);
+      if (!full) {
+        return 'import numpy as np, pandas as pd\nimport statsmodels.api as sm\n\nnp.random.seed(' + seed + ')\nn = ' + n + '\nx = np.random.randn(n)\neps = np.sqrt(1 + ' + g4 + ' * x**2) * (' + errPy + ')\ny = ' + b0 + ' + ' + b1 + ' * x + eps\ndf = pd.DataFrame({"y": y, "x": x})\n\nX = sm.add_constant(df["x"])\nres = sm.OLS(df["y"], X).fit()\nprint(res.summary())\nprint(res.get_robustcov_results(cov_type="HC1").summary())\nprint(res.get_robustcov_results(cov_type="HC3").summary())';
+      }
+      return 'import numpy as np, pandas as pd\nimport statsmodels.api as sm\nimport scipy.stats as st\n\nnp.random.seed(' + seed + ')\nR = ' + R + '; n = ' + n + '\ntc = st.t.ppf(0.975, df=n-2)\nb1s, se_cls, se_hc1, se_hc3 = [], [], [], []\nfor r in range(R):\n    x = np.random.randn(n)\n    eps = np.sqrt(1 + ' + g4 + ' * x**2) * (' + errPy + ')\n    y = ' + b0 + ' + ' + b1 + ' * x + eps\n    X = sm.add_constant(x)\n    res = sm.OLS(y, X).fit()\n    b1s.append(res.params[1])\n    se_cls.append(res.bse[1])\n    se_hc1.append(res.get_robustcov_results(cov_type="HC1").bse[1])\n    se_hc3.append(res.get_robustcov_results(cov_type="HC3").bse[1])\nb1s = np.array(b1s)\nprint("Mean b1:", b1s.mean(), "Bias:", b1s.mean() - ' + b1 + ', "Emp SD:", b1s.std(ddof=1))\nprint("Avg Class SE:", np.mean(se_cls), "Avg HC1:", np.mean(se_hc1), "Avg HC3:", np.mean(se_hc3))\nprint("Class coverage:", np.mean(np.abs(b1s - ' + b1 + ') <= tc * np.array(se_cls)))\nprint("HC3 coverage:", np.mean(np.abs(b1s - ' + b1 + ') <= tc * np.array(se_hc3)))';
+    }
+    if (m===9) return 'import numpy as np, pandas as pd\nimport statsmodels.api as sm\n\nnp.random.seed(' + seed + ')\nR = ' + R + '; n = ' + n + '; rho = ' + p1 + '\nsd_s, sd_l, se_l = [], [], []\nfor r in range(R):\n    x1 = np.random.randn(n)\n    x2 = rho*x1 + np.sqrt(1-rho**2)*np.random.randn(n)\n    y = ' + b0 + ' + ' + b1 + ' * x1 + np.random.randn(n)\n    m_s = sm.OLS(y, sm.add_constant(x1)).fit()\n    m_l = sm.OLS(y, sm.add_constant(np.column_stack([x1, x2]))).fit()\n    sd_s.append(m_s.bse[1]); sd_l.append(m_l.params[1]); se_l.append(m_l.bse[1])\nprint("VIF:", 1/(1-rho**2))\nprint("Simple avg SE:", np.mean(sd_s), "Long b1 mean:", np.mean(sd_l), "Long avg SE:", np.mean(se_l))';
+    return 'import numpy as np\n# Full MC loop template for Model ' + m;
   }
-  if (m===6) return 'import numpy as np, pandas as pd\nimport statsmodels.formula.api as smf\n\nnp.random.seed(' + seed + ')\nn = ' + n + '\nx1 = np.random.randn(n)\nx2 = ' + p1 + ' * x1 + np.sqrt(1 - ' + p1 + '**2) * np.random.randn(n)\ny = ' + b0 + ' + ' + b1 + ' * x1 + ' + p2 + ' * x2 + np.random.randn(n)\ndf = pd.DataFrame({"y": y, "x1": x1, "x2": x2})\n\nprint(smf.ols("y ~ x1", data=df).fit().summary())\nprint(smf.ols("y ~ x1 + x2", data=df).fit().summary())';
-  if (m===2) return 'import numpy as np, pandas as pd\nfrom linearmodels.iv import IV2SLS\n\nnp.random.seed(' + seed + ')\nn = ' + n + '\nz = np.random.randn(n); v = np.random.randn(n)\nu = ' + p1 + ' * v + np.sqrt(1 - ' + p1 + '**2) * np.random.randn(n)\nx = 0.5 + ' + p2 + ' * z + v\ny = ' + b0 + ' + ' + b1 + ' * x + u\ndf = pd.DataFrame({"y": y, "x": x, "z": z})\n\niv = IV2SLS.from_formula("y ~ 1 + [x ~ z]", df).fit()\nprint(iv.summary)';
-  if (m===3) return 'import numpy as np, pandas as pd\nfrom linearmodels.panel import PanelOLS, RandomEffects\n\nnp.random.seed(' + seed + ')\nN = ' + n + '; T = ' + (inp.t_periods||5) + '\nid = np.repeat(np.arange(1, N+1), T)\ntt = np.tile(np.arange(1, T+1), N)\nmu = np.repeat(np.random.randn(N), T)\nci = ' + p1 + ' * mu + np.sqrt(1 - ' + p1 + '**2) * np.repeat(np.random.randn(N), T)\nx = mu + np.random.randn(N*T)\ny = ' + b0 + ' + ' + b1 + ' * x + ci + np.random.randn(N*T)\ndf = pd.DataFrame({"id": id, "t": tt, "y": y, "x": x}).set_index(["id", "t"])\n\nprint(PanelOLS.from_formula("y ~ 1 + x + EntityEffects", data=df).fit().summary)\nprint(RandomEffects.from_formula("y ~ 1 + x", data=df).fit().summary)';
-  if (m===7) return 'import numpy as np, pandas as pd\nimport statsmodels.api as sm\n\nnp.random.seed(' + seed + ')\nn = ' + n + '\nx = np.random.randn(n)\nu = np.zeros(n)\nfor t in range(1, n):\n    u[t] = ' + p1 + ' * u[t-1] + np.random.randn()\ny = ' + b0 + ' + ' + b1 + ' * x + u\ndf = pd.DataFrame({"y": y, "x": x})\n\nX = sm.add_constant(df["x"])\nres = sm.OLS(df["y"], X).fit(cov_type="HAC", cov_kwds={"maxlags": 4})\nprint(res.summary())';
-  if (m===8) return 'import numpy as np, pandas as pd\nimport statsmodels.formula.api as smf\n\nnp.random.seed(' + seed + ')\nN = ' + n + '; T = 2\nid = np.repeat(np.arange(1, N+1), T)\npost = np.tile([0, 1], N)\ntreated = (id <= N / 2).astype(int)\nci = np.repeat(np.random.randn(N), T)\ny = ' + b0 + ' + ' + p2 + ' * treated + 0.5 * post + (' + b1 + ' + ' + p1 + ') * treated * post + ci + np.random.randn(N*T)\ndf = pd.DataFrame({"id": id, "post": post, "treated": treated, "y": y})\n\ndid_fit = smf.ols("y ~ treated * post", data=df).fit(cov_type="cluster", cov_kwds={"groups": df["id"]})\nprint(did_fit.summary())';
-  return 'import numpy as np, pandas as pd\nimport statsmodels.api as sm\n\nnp.random.seed(' + seed + ')\nn = ' + n + '\nx = np.random.randn(n)\np = 1 / (1 + np.exp(-(' + b0 + ' + ' + b1 + ' * x)))\ny = np.random.binomial(1, p)\ndf = pd.DataFrame({"y": y, "x": x})\n\nX = sm.add_constant(df["x"])\nlogit = sm.Logit(df["y"], X).fit(disp=False)\nprobit = sm.Probit(df["y"], X).fit(disp=False)\nprint(logit.summary())\nprint(probit.summary())';
 }
 function updateCodeCompanion(inp) { document.getElementById('codeBox').textContent = generateCode(inp); }
 
 function updateExplanationAndCitation(inp, res) {
   var what='', why='', todo='', m=res.model_id;
+  var isNull = Math.abs(inp.beta1) < 1e-9;
   if (m===0) {
-    what='OLS unbiased (Bias='+res.bias_b1.toExponential(2)+'); Classical 95% coverage='+(res.coverage_classic*100).toFixed(1)+'%. Empirical SD ('+res.sd_b1.toFixed(4)+') matches Classical SE ('+res.mean_se_classic.toFixed(4)+').';
-    why='E[\u03b5|x]=0 and homoskedasticity make textbook OLS exact.';
-    todo='Benchmark: RMSE \u2248 1/\u221aN shrinks, Bias stays ~0.';
+    what='OLS: Est E[\u03b2\u0302\u2081]='+res.mean_b1.toFixed(5)+', Bias='+res.bias_b1.toExponential(2)+', Emp SD='+res.sd_b1.toFixed(4)+'. With t_{df='+(res.n-2)+'}='+res.t_crit_used.toFixed(3)+', Classical 95% coverage='+(res.coverage_classic*100).toFixed(2)+'%, HC1='+(res.coverage_robust*100).toFixed(2)+'%, HC3='+(res.coverage_hc3*100).toFixed(2)+'%.';
+    why='Unbiasedness comes from Zero Conditional Mean E[\u03b5|x]=0. Homoskedasticity makes Classical SE formula valid. With normal errors and t_{N-2}, finite-sample inference is exact; HC3 corrects small-sample downward bias of HC0/HC1.';
+    todo=isNull ? 'Under H\u2080: \u03b2\u2081=0, rejection rate ('+(res.rejection_classic*100).toFixed(2)+'%) estimates Type I error (target 5%).' : 'Under \u03b2\u2081\u22600, rejection rate ('+(res.rejection_classic*100).toFixed(2)+'%) is Power. To test size, set \u03b2\u2081=0.';
   } else if (m===1) {
-    what='Empirical SD='+res.sd_b1.toFixed(4)+', Classical SE='+res.mean_se_classic.toFixed(4)+', Robust HC1 SE='+res.mean_se_robust.toFixed(4)+'. Classical coverage='+(res.coverage_classic*100).toFixed(1)+'% vs HC1='+(res.coverage_robust*100).toFixed(1)+'%.';
-    why='Heteroskedasticity (\u03b3='+inp.param1.toFixed(2)+') makes Classical SE too small; HC1 sandwich restores valid inference.';
-    todo='Keep OLS coefficients but report HC1 robust SEs.';
+    what='HET (\u03b3='+inp.param1.toFixed(2)+'): Emp SD='+res.sd_b1.toFixed(4)+', Classical SE='+res.mean_se_classic.toFixed(4)+', HC1='+res.mean_se_robust.toFixed(4)+', HC3='+res.mean_se_hc3.toFixed(4)+'. Coverage: Classical '+(res.coverage_classic*100).toFixed(1)+'%, HC1 '+(res.coverage_robust*100).toFixed(1)+'%, HC3 '+(res.coverage_hc3*100).toFixed(1)+'%.';
+    why='Heteroskedasticity leaves OLS unbiased but breaks classical SE. HC0/HC1 are downward biased in small samples; HC2/HC3 leverage corrections with t_{N-2} restore nominal coverage.';
+    todo='Report HC1 or HC3 robust SEs in applied work; in small samples HC3 is conservative and better calibrated.';
   } else if (m===6) {
-    what='Short bias='+res.short_bias.toFixed(3)+' vs theoretical \u03b2\u2082\u03c1='+res.theoretical_ovb.toFixed(3)+'; Long bias='+res.long_bias.toFixed(3)+'.';
-    why='Omitting x\u2082 shifts E[\u03b2\u0302\u2081] by \u03b2\u2082\u03c1.';
-    todo='Include x\u2082, or use panel FE / IV. Increasing N will not remove OVB.';
+    what='OVB: Theoretical \u03b2\u2082\u03c1='+res.theoretical_ovb.toFixed(3)+'; Short bias='+res.short_bias.toFixed(3)+'; Long bias='+res.long_bias.toFixed(3)+'.';
+    why='Omitting x\u2082 shifts E[\u03b2\u0302\u2081] by \u03b2\u2082\u03c1. This is specification bias, not finite-sample noise.';
+    todo='Include x\u2082, or use panel FE / IV. Increasing N does not remove OVB.';
   } else if (m===2) {
-    what='OLS bias='+res.ols_bias.toFixed(3)+'; IV bias='+res.iv_bias.toFixed(3)+'; First-stage F='+res.mean_first_stage_F.toFixed(1)+'.';
-    why='Endogeneity biases OLS; IV removes asymptotic bias if instrument is strong.';
-    todo=res.mean_first_stage_F<10?'Weak instrument (F<10): strengthen instrument or use weak-IV robust inference.':'Report first-stage F and IV estimates.';
+    what='IV/2SLS: OLS bias='+res.ols_bias.toFixed(3)+', IV bias='+res.iv_bias.toFixed(3)+', First-stage F='+res.mean_first_stage_F.toFixed(1)+', IV coverage='+(res.iv_coverage*100).toFixed(1)+'%.';
+    why='Endogeneity biases OLS. IV consistency requires relevance (F>10 rule of thumb); weak instruments distort finite-sample IV inference.';
+    todo=res.mean_first_stage_F<10?'Weak instrument: strengthen instrument or report weak-IV-robust CIs.':'Report first-stage F and IV estimate.';
   } else if (m===3) {
-    what='Pooled bias='+res.pooled_bias.toFixed(3)+'; FE bias='+res.fe_bias.toFixed(3)+'; RE bias='+res.re_bias.toFixed(3)+'.';
-    why='Correlated c_i biases Pooled and RE; FE demeans by entity and removes c_i.';
-    todo='Use FE with clustered SEs when c_i correlates with x; RE when uncorrelated.';
+    what='Panel: Pooled bias='+res.pooled_bias.toFixed(3)+', FE bias='+res.fe_bias.toFixed(3)+', RE bias='+res.re_bias.toFixed(3)+'.';
+    why='Correlated unobserved c_i biases Pooled and RE; FE within-demeaning removes c_i.';
+    todo='Use FE with clustered SEs when c_i correlates with x_it; RE when uncorrelated.';
   } else if (m===4||m===5) {
-    what=(m===5?'Probit':'Logit')+' convergence='+(res.convergence_rate*100).toFixed(1)+'%, Bias='+res.bias_b1.toFixed(3)+', AME true='+res.ame_true.toFixed(4)+', AME est='+res.ame_est.toFixed(4)+'.';
-    why='Nonlinear MLE; rare defaults reduce information and can cause separation.';
-    todo='Report Average Marginal Effects (AME); watch convergence in rare-event samples.';
+    what=(m===5?'Probit':'Logit')+' MLE: convergence='+(res.convergence_rate*100).toFixed(1)+'%, Bias='+res.bias_b1.toFixed(3)+', AME true='+res.ame_true.toFixed(4)+', Est='+res.ame_est.toFixed(4)+'.';
+    why='Nonlinear MLE; rare events reduce information and can cause separation.';
+    todo='Report Average Marginal Effects (AME) and check convergence diagnostics.';
   } else if (m===7) {
-    what='AR(1) \u03c1='+inp.param1.toFixed(2)+': Empirical SD='+res.sd_b1.toFixed(4)+', Classical SE='+res.mean_se_classic.toFixed(4)+', HAC SE='+res.mean_se_robust.toFixed(4)+' (lag='+res.hac_lag_used+'). Classical coverage='+(res.coverage_classic*100).toFixed(1)+'% vs HAC='+(res.coverage_robust*100).toFixed(1)+'%.';
-    why='Serial correlation makes Classical SE too small; Newey-West HAC accounts for autocovariances.';
-    todo='Report Newey-West HAC SEs in time-series regressions.';
+    what='AR(1) \u03c1='+inp.param1.toFixed(2)+': Emp SD='+res.sd_b1.toFixed(4)+', Classical SE='+res.mean_se_classic.toFixed(4)+', HAC SE='+res.mean_se_robust.toFixed(4)+' (lag='+res.hac_lag_used+'). Coverage Classical '+(res.coverage_classic*100).toFixed(1)+'% vs HAC '+(res.coverage_robust*100).toFixed(1)+'%.';
+    why='Autocorrelated errors make classical SEs too small; Newey-West HAC corrects for serial covariance.';
+    todo='Use HAC SEs in time-series regressions.';
   } else if (m===8) {
-    what='Naive post bias='+res.naive_bias.toFixed(3)+' (expected \u03b3+\u03b4='+(inp.param2+inp.param1).toFixed(2)+'); DiD bias='+res.did_bias.toFixed(3)+' (expected \u03b4='+res.trend_violation.toFixed(2)+'). DiD coverage='+(res.did_coverage*100).toFixed(1)+'%.';
-    why='Naive comparison includes baseline gap \u03b3; DiD cancels c_i and \u03b3 but is biased by parallel-trends violation \u03b4.';
-    todo='Check parallel trends (pre-trend tests); if violated, DiD estimate is biased.';
+    what='DiD: Naive bias='+res.naive_bias.toFixed(3)+', DiD bias='+res.did_bias.toFixed(3)+' (theoretical \u03b4='+res.trend_violation.toFixed(2)+').';
+    why='Naive post comparison includes baseline gap \u03b3; DiD removes \u03b3 and c_i but is biased by parallel-trends violation \u03b4.';
+    todo='Test pre-trends; if parallel trends fail, DiD is biased.';
+  } else if (m===9) {
+    what='Multicollinearity (\u03c1='+inp.param1.toFixed(2)+', VIF='+res.mc_vif.toFixed(2)+'): Long b1='+res.long_mean.toFixed(4)+' (Bias='+res.long_bias.toExponential(2)+'), Long SD='+res.mc_long_sd.toFixed(4)+' vs Simple SD='+res.mc_simple_sd.toFixed(4)+'.';
+    why='Correlated irrelevant regressor inflates SE by \u221aVIF = 1/\u221a(1-\u03c1\u00b2) without causing bias.';
+    todo='Drop irrelevant collinear variables or increase N; avoid interpreting individual coefficients with high VIF.';
   }
   document.getElementById('expWhat').textContent=what;
   document.getElementById('expWhy').textContent=why;
   document.getElementById('expDo').textContent=todo;
-  var names=['OLS Homoskedastic','Heteroskedasticity + HC1','IV/2SLS','Panel FE vs RE','Logit MLE','Probit MLE','Omitted Variable Bias','AR(1) HAC','DiD'];
+  var names=['OLS Homoskedastic','Heteroskedasticity + HC0-HC3','IV/2SLS','Panel FE vs RE','Logit MLE','Probit MLE','Omitted Variable Bias','AR(1) HAC','DiD','Multicollinearity / VIF'];
   var modelName = names[m] || ('Model '+m);
   var apa='Ofosuhene, G. (2026). Econ-MC Lab: '+modelName+' simulation (N='+inp.n+', R='+inp.reps+', beta1='+inp.beta1+', seed='+inp.seed+'). Ohio University. '+location.href;
   var bib='@misc{ofosuhene2026econmc,\n  author={Ofosuhene, Gideon},\n  title={Econ-MC Lab: '+modelName+' Monte Carlo Simulation},\n  year={2026},\n  institution={Ohio University},\n  note={N='+inp.n+', R='+inp.reps+', beta1='+inp.beta1+', seed='+inp.seed+'}\n}';
@@ -694,22 +753,33 @@ function updateExplanationAndCitation(inp, res) {
 }
 
 function updateSEBars(res, inp) {
-  if (res.model_id!==0 && res.model_id!==1 && res.model_id!==7) { seBars.style.display='none'; return; }
+  if (res.model_id!==0 && res.model_id!==1 && res.model_id!==7 && res.model_id!==9) { seBars.style.display='none'; return; }
   seBars.style.display='block';
   if (res.model_id===7) {
     robLabel.innerHTML='Avg HAC (Newey-West) SE <span class="subnote">Accounts for serial correlation (lag '+res.hac_lag_used+')</span>';
+  } else if (res.model_id===9) {
+    robLabel.innerHTML='Simple Regression Avg SE <span class="subnote">y ~ x1 only (omits collinear x2)</span>';
   } else {
-    robLabel.innerHTML='Avg Robust HC1 SE <span class="subnote">White / heteroskedasticity-robust SE</span>';
+    robLabel.innerHTML='Avg HC1 SE <span class="subnote">White / heteroskedasticity-robust SE (n/(n-2) corrected)</span>';
   }
+  var showHC = (res.model_id===0 || res.model_id===1);
+  document.getElementById('hc2Row').style.display = showHC ? 'grid' : 'none';
+  document.getElementById('hc3Row').style.display = showHC ? 'grid' : 'none';
   var hasBoot = res.bootstrap_B_used > 0 && res.mean_se_boot > 0;
   document.getElementById('bootBarRow').style.display = hasBoot ? 'grid' : 'none';
-  var maxVal=Math.max(res.sd_b1,res.mean_se_classic,res.mean_se_robust,hasBoot?res.mean_se_boot:0,0.001)*1.15;
+  var maxVal=Math.max(res.sd_b1,res.mean_se_classic,res.mean_se_robust,showHC?res.mean_se_hc2:0,showHC?res.mean_se_hc3:0,hasBoot?res.mean_se_boot:0,0.001)*1.15;
   document.getElementById('barEmp').style.width=(100*res.sd_b1/maxVal)+'%';
   document.getElementById('barCls').style.width=(100*res.mean_se_classic/maxVal)+'%';
   document.getElementById('barRob').style.width=(100*res.mean_se_robust/maxVal)+'%';
   document.getElementById('valEmp').textContent=res.sd_b1.toFixed(5);
   document.getElementById('valCls').textContent=res.mean_se_classic.toFixed(5);
   document.getElementById('valRob').textContent=res.mean_se_robust.toFixed(5);
+  if (showHC) {
+    document.getElementById('barHc2').style.width=(100*res.mean_se_hc2/maxVal)+'%';
+    document.getElementById('barHc3').style.width=(100*res.mean_se_hc3/maxVal)+'%';
+    document.getElementById('valHc2').textContent=res.mean_se_hc2.toFixed(5);
+    document.getElementById('valHc3').textContent=res.mean_se_hc3.toFixed(5);
+  }
   if (hasBoot) {
     document.getElementById('barBoot').style.width=(100*res.mean_se_boot/maxVal)+'%';
     document.getElementById('valBoot').textContent=res.mean_se_boot.toFixed(5);
@@ -720,25 +790,30 @@ function renderKPI(res, inp) {
   kpiGrid.style.display = 'grid';
   document.getElementById('kpiEst').textContent = res.mean_b1.toFixed(5);
   document.getElementById('kpiEstSub').innerHTML = 'True &beta;<sub>1</sub> = ' + res.beta1_true.toFixed(4);
-
   document.getElementById('kpiBias').textContent = res.bias_b1.toExponential(3);
   document.getElementById('kpiBiasSub').textContent = 'MC SE of Bias = ' + (res.mc_se_bias || 0).toFixed(5);
   var z = (res.mc_se_bias > 1e-12) ? Math.abs(res.bias_b1 / res.mc_se_bias) : 0;
   var badge = document.getElementById('kpiBiasBadge');
   if (z <= 2.0) { badge.className = 'kpi-badge ok'; badge.textContent = '\u2705 Zero bias (|z|=' + z.toFixed(2) + ')'; }
   else { badge.className = 'kpi-badge warn'; badge.textContent = '\u26A0\uFE0F |z|=' + z.toFixed(2) + ' (increase R)'; }
-
-  var seVal = document.getElementById('kpiSE');
-  var seSub = document.getElementById('kpiSESub');
-  var seBadge = document.getElementById('kpiSEBadge');
-  if (res.model_id === 0 || res.model_id === 1 || res.model_id === 7) {
+  var seVal = document.getElementById('kpiSE'), seSub = document.getElementById('kpiSESub'), seBadge = document.getElementById('kpiSEBadge');
+  if (res.model_id === 0 || res.model_id === 1) {
     var rCls = res.mean_se_classic / res.sd_b1;
-    var rRob = res.mean_se_robust / res.sd_b1;
+    var rHc1 = res.mean_se_robust / res.sd_b1;
+    var rHc3 = res.mean_se_hc3 / res.sd_b1;
     seVal.textContent = 'Emp SD ' + res.sd_b1.toFixed(4);
-    seSub.textContent = 'Classical SE ' + res.mean_se_classic.toFixed(4) + ' (' + rCls.toFixed(2) + 'x) · Robust/HAC ' + res.mean_se_robust.toFixed(4) + ' (' + rRob.toFixed(2) + 'x)';
-    if (rCls < 0.85 && rRob >= 0.85) { seBadge.className = 'kpi-badge warn'; seBadge.textContent = 'Classical SE too small'; }
-    else if (rRob >= 0.85 && rRob <= 1.15) { seBadge.className = 'kpi-badge ok'; seBadge.textContent = 'Robust/HAC matches truth'; }
+    seSub.textContent = 'Classical ' + res.mean_se_classic.toFixed(4) + ' (' + rCls.toFixed(2) + 'x) · HC1 ' + res.mean_se_robust.toFixed(4) + ' (' + rHc1.toFixed(2) + 'x) · HC3 ' + res.mean_se_hc3.toFixed(4) + ' (' + rHc3.toFixed(2) + 'x)';
+    if (res.model_id === 1 && rCls < 0.85) { seBadge.className = 'kpi-badge warn'; seBadge.textContent = 'Classical SE too small'; }
+    else if (rHc3 >= 0.85 && rHc3 <= 1.2) { seBadge.className = 'kpi-badge ok'; seBadge.textContent = 'HC3 SE matches truth'; }
     else { seBadge.className = 'kpi-badge warn'; seBadge.textContent = 'Check SE ratio'; }
+  } else if (res.model_id === 7) {
+    seVal.textContent = 'Emp SD ' + res.sd_b1.toFixed(4);
+    seSub.textContent = 'Classical ' + res.mean_se_classic.toFixed(4) + ' · HAC ' + res.mean_se_robust.toFixed(4);
+    seBadge.className = 'kpi-badge warn'; seBadge.textContent = 'HAC corrects serial correlation';
+  } else if (res.model_id === 9) {
+    seVal.textContent = 'VIF = ' + res.mc_vif.toFixed(2);
+    seSub.textContent = 'Simple SD ' + res.mc_simple_sd.toFixed(4) + ' · Long SD ' + res.mc_long_sd.toFixed(4);
+    seBadge.className = 'kpi-badge ok'; seBadge.textContent = 'Variance inflated, unbiased';
   } else if (res.model_id === 2) {
     seVal.textContent = 'F = ' + res.mean_first_stage_F.toFixed(1);
     seSub.textContent = 'OLS bias ' + res.ols_bias.toFixed(3) + ' vs IV bias ' + res.iv_bias.toFixed(3);
@@ -766,14 +841,26 @@ function renderKPI(res, inp) {
     seBadge.textContent = Math.abs(res.did_bias) > 0.15 ? 'Parallel trends violated' : 'Parallel trends ok';
   }
 
-  var covVal = document.getElementById('kpiCov');
-  var covSub = document.getElementById('kpiCovSub');
-  var covBadge = document.getElementById('kpiCovBadge');
-  if (res.model_id === 0 || res.model_id === 1 || res.model_id === 7) {
-    covVal.textContent = (res.coverage_robust * 100).toFixed(1) + '%';
-    covSub.textContent = 'Robust/HAC 95% coverage · Classical = ' + (res.coverage_classic * 100).toFixed(1) + '%';
-    if (Math.abs(res.coverage_robust - 0.95) <= 0.03) { covBadge.className = 'kpi-badge ok'; covBadge.textContent = 'Valid ~95% coverage'; }
+  var covVal = document.getElementById('kpiCov'), covSub = document.getElementById('kpiCovSub'), covBadge = document.getElementById('kpiCovBadge');
+  if (res.model_id === 0) {
+    covVal.textContent = (res.coverage_classic * 100).toFixed(1) + '%';
+    covSub.textContent = 'Classical 95% coverage with t_{df=' + (res.n-2) + '} = ' + res.t_crit_used.toFixed(3) + ' · HC3 = ' + (res.coverage_hc3 * 100).toFixed(1) + '%';
+    if (Math.abs(res.coverage_classic - 0.95) <= 0.025) { covBadge.className = 'kpi-badge ok'; covBadge.textContent = 'Valid ~95% coverage (t_df)'; }
     else { covBadge.className = 'kpi-badge warn'; covBadge.textContent = 'Check coverage at this N'; }
+  } else if (res.model_id === 1) {
+    covVal.textContent = (res.coverage_hc3 * 100).toFixed(1) + '%';
+    covSub.textContent = 'HC3 95% coverage · Classical = ' + (res.coverage_classic * 100).toFixed(1) + '% · HC1 = ' + (res.coverage_robust * 100).toFixed(1) + '%';
+    covBadge.className = res.coverage_hc3 > 0.90 ? 'kpi-badge ok' : 'kpi-badge warn';
+    covBadge.textContent = res.coverage_hc3 > 0.90 ? 'HC3 valid under HET' : 'Small-sample HET coverage';
+  } else if (res.model_id === 7) {
+    covVal.textContent = (res.coverage_robust * 100).toFixed(1) + '%';
+    covSub.textContent = 'HAC 95% coverage · Classical = ' + (res.coverage_classic * 100).toFixed(1) + '%';
+    covBadge.className = res.coverage_robust > 0.90 ? 'kpi-badge ok' : 'kpi-badge warn';
+    covBadge.textContent = 'Newey-West HAC coverage';
+  } else if (res.model_id === 9) {
+    covVal.textContent = (res.coverage * 100).toFixed(1) + '%';
+    covSub.textContent = 'Long regression 95% coverage';
+    covBadge.className = 'kpi-badge ok'; covBadge.textContent = 'Unbiased but wide SE';
   } else if (res.model_id === 2) {
     covVal.textContent = (res.iv_coverage * 100).toFixed(1) + '%';
     covSub.textContent = 'IV 95% CI coverage';
@@ -803,16 +890,11 @@ function renderKPI(res, inp) {
 function showDiag(inp, res) {
   var m=res.model_id, cls='ok', msg='';
   if (m===0) {
-    var cov=res.coverage_classic;
-    msg='OLS Homoskedastic (\u03b3=0): Empirical SD='+res.sd_b1.toFixed(4)+', Classical SE='+res.mean_se_classic.toFixed(4)+', Robust HC1 SE='+res.mean_se_robust.toFixed(4)+'. ';
-    msg += (cov>=0.93&&cov<=0.97) ? 'Classical 95% CI coverage='+(cov*100).toFixed(1)+'% (close to nominal 95%).' : 'Coverage='+(cov*100).toFixed(1)+'%.';
-    if (!(cov>=0.93&&cov<=0.97)) cls='warn';
+    msg='OLS ('+ERR_NAMES[res.err_dist_used]+', N='+res.n+'): t_{df='+(res.n-2)+'}='+res.t_crit_used.toFixed(3)+'; Classical coverage='+(res.coverage_classic*100).toFixed(2)+'%, HC1='+(res.coverage_robust*100).toFixed(2)+'%, HC3='+(res.coverage_hc3*100).toFixed(2)+'%.';
+    if (Math.abs(res.coverage_classic - 0.95) > 0.03) cls='warn';
   } else if (m===1) {
-    if (Math.abs(inp.param1)<1e-9) { msg='\u03b3=0 (Homoskedastic): Classical and Robust SEs are similar and close to Empirical SD.'; cls='ok'; }
-    else {
-      msg='Heteroskedastic (\u03b3='+inp.param1.toFixed(1)+'): Empirical SD='+res.sd_b1.toFixed(4)+', but Classical SE='+res.mean_se_classic.toFixed(4)+' (too small!). Classical coverage='+(res.coverage_classic*100).toFixed(1)+'% vs Robust HC1='+(res.coverage_robust*100).toFixed(1)+'%.';
-      cls='warn';
-    }
+    msg='HET (\u03b3='+inp.param1.toFixed(1)+'): Classical SE='+res.mean_se_classic.toFixed(4)+', HC1='+res.mean_se_robust.toFixed(4)+', HC3='+res.mean_se_hc3.toFixed(4)+'; Coverage: Classical='+(res.coverage_classic*100).toFixed(1)+'%, HC1='+(res.coverage_robust*100).toFixed(1)+'%, HC3='+(res.coverage_hc3*100).toFixed(1)+'%.';
+    cls='warn';
   } else if (m===6) {
     msg='Theoretical OVB='+res.theoretical_ovb.toFixed(3)+'; Short bias='+res.short_bias.toFixed(3)+'; Long bias='+res.long_bias.toFixed(3)+'.';
     cls='bad';
@@ -826,11 +908,14 @@ function showDiag(inp, res) {
     msg=(m===5?'Probit':'Logit')+' convergence='+(res.convergence_rate*100).toFixed(1)+'%; True AME='+res.ame_true.toFixed(4)+', Est AME='+res.ame_est.toFixed(4)+'.';
     cls=(res.convergence_rate<0.85)?'bad':'ok';
   } else if (m===7) {
-    msg='AR(1) \u03c1='+inp.param1.toFixed(2)+': Classical SE='+res.mean_se_classic.toFixed(4)+' vs HAC SE='+res.mean_se_robust.toFixed(4)+'. Classical coverage='+(res.coverage_classic*100).toFixed(1)+'% vs HAC coverage='+(res.coverage_robust*100).toFixed(1)+'%.';
-    cls=(res.coverage_robust>res.coverage_classic+0.02)?'warn':'ok';
+    msg='AR(1) \u03c1='+inp.param1.toFixed(2)+': Classical coverage='+(res.coverage_classic*100).toFixed(1)+'% vs HAC coverage='+(res.coverage_robust*100).toFixed(1)+'% (HAC lag='+res.hac_lag_used+').';
+    cls='warn';
   } else if (m===8) {
-    msg='Naive post bias='+res.naive_bias.toFixed(3)+'; DiD bias='+res.did_bias.toFixed(3)+' (theoretical \u03b4='+res.trend_violation.toFixed(2)+'). DiD coverage='+(res.did_coverage*100).toFixed(1)+'%.';
+    msg='Naive bias='+res.naive_bias.toFixed(3)+'; DiD bias='+res.did_bias.toFixed(3)+' (theoretical \u03b4='+res.trend_violation.toFixed(2)+').';
     cls=(Math.abs(res.did_bias)>0.15)?'bad':'ok';
+  } else if (m===9) {
+    msg='Multicollinearity (\u03c1='+inp.param1.toFixed(2)+', VIF='+res.mc_vif.toFixed(2)+'): Long bias='+res.long_bias.toExponential(2)+'; Long SD='+res.mc_long_sd.toFixed(4)+' vs Simple SD='+res.mc_simple_sd.toFixed(4)+'.';
+    cls='ok';
   }
   diagEl.className='diag '+cls; diagEl.style.display='block'; diagEl.textContent=msg;
 }
@@ -839,14 +924,15 @@ function renderResults(res, inp) {
   var rows=[];
   function section(t){ rows.push('<tr class="section-row"><td colspan="2">'+t+'</td></tr>'); }
   function add(k,v,sub){ rows.push('<tr><td class="metric">'+k+(sub?'<span class="subnote">'+sub+'</span>':'')+'</td><td class="val">'+v+'</td></tr>'); }
-  var names=['OLS (Homoskedastic)','Heteroskedasticity + Robust HC1','IV / 2SLS','Panel FE vs RE vs Pooled','Logit MLE','Probit MLE','Omitted Variable Bias (OVB)','Serial Correlation AR(1) + HAC','Difference-in-Differences'];
-  var cfgDesc='Model: '+(names[res.model_id]||res.model_id)+' | N='+res.n+' | R='+res.reps+' | True \u03b2\u2081='+res.beta1_true.toFixed(3);
+  var names=['OLS (Homoskedastic)','Heteroskedasticity + HC0-HC3','IV / 2SLS','Panel FE vs RE vs Pooled','Logit MLE','Probit MLE','Omitted Variable Bias (OVB)','Serial Correlation AR(1) + HAC','Difference-in-Differences','Multicollinearity / VIF'];
+  var cfgDesc='Model: '+(names[res.model_id]||res.model_id)+' | N='+res.n+' | R='+res.reps+' | ErrDist='+ERR_NAMES[res.err_dist_used]+' | True \u03b2\u2081='+res.beta1_true.toFixed(3);
   if(res.model_id===1) cfgDesc+=' | \u03b3='+inp.param1.toFixed(2);
   if(res.model_id===2) cfgDesc+=' | \u03c1='+inp.param1.toFixed(2)+' | \u03c0\u2081='+inp.param2.toFixed(2);
   if(res.model_id===3) cfgDesc+=' | T='+inp.t_periods+' | \u03c1_FE='+inp.param1.toFixed(2);
   if(res.model_id===6) cfgDesc+=' | \u03c1='+inp.param1.toFixed(2)+' | \u03b2\u2082='+inp.param2.toFixed(2);
   if(res.model_id===7) cfgDesc+=' | \u03c1_AR='+inp.param1.toFixed(2)+' | HAC lag='+res.hac_lag_used;
   if(res.model_id===8) cfgDesc+=' | \u03b4='+inp.param1.toFixed(2)+' | \u03b3='+inp.param2.toFixed(2);
+  if(res.model_id===9) cfgDesc+=' | \u03c1='+inp.param1.toFixed(2)+' | VIF='+res.mc_vif.toFixed(2);
   if(res.bootstrap_B_used>0) cfgDesc+=' | Bootstrap B='+res.bootstrap_B_used;
   activeBadge.textContent=cfgDesc;
 
@@ -856,21 +942,26 @@ function renderResults(res, inp) {
     add('Estimated E[\u03b2&#770;<sub>1</sub>] (\u03b2&#770;<sub>1</sub>)', res.mean_b1.toFixed(6), 'Monte Carlo mean \u2248 E[\u03b2\u0302\u2081]');
     add('Bias', res.bias_b1.toExponential(3), 'Bias = E[\u03b2\u0302\u2081] \u2212 \u03b2\u2081');
     add('Empirical SD', res.sd_b1.toFixed(6)); add('RMSE', res.rmse_b1.toFixed(6)); add('MC SE of Bias', (res.mc_se_bias||0).toFixed(6));
-    section('B. Standard Error Comparison');
-    var clsRatio=res.mean_se_classic/res.sd_b1, robRatio=res.mean_se_robust/res.sd_b1;
+    add('Finite-sample t critical (df='+(res.n-2)+')', res.t_crit_used.toFixed(4), 'Used instead of asymptotic 1.96');
+    section('B. Standard Error Comparison (Classical vs HC0–HC3)');
+    var clsRatio=res.mean_se_classic/res.sd_b1, hc1Ratio=res.mean_se_robust/res.sd_b1, hc3Ratio=res.mean_se_hc3/res.sd_b1;
     add('Avg Classical SE', res.mean_se_classic.toFixed(6), 'Ratio to Emp SD='+clsRatio.toFixed(2)+(clsRatio<0.85?' \u26A0\uFE0F Too small':' \u2705 Match'));
-    add('Avg Robust HC1 SE', res.mean_se_robust.toFixed(6), 'Ratio to Emp SD='+robRatio.toFixed(2)+(robRatio>=0.85&&robRatio<=1.15?' \u2705 Match':' \u26A0\uFE0F Check'));
-    if (res.bootstrap_B_used > 0) {
-      var bootRatio = res.sd_b1 > 0 ? res.mean_se_boot / res.sd_b1 : 0;
-      add('Avg Bootstrap SE (B=' + res.bootstrap_B_used + ')', res.mean_se_boot.toFixed(6), 'Ratio to Emp SD=' + bootRatio.toFixed(2));
-      add('Bootstrap 95% CI Coverage', (res.coverage_boot * 100).toFixed(2) + '%');
-      add('Bootstrap Rejection Rate', (res.rejection_boot * 100).toFixed(2) + '%');
-    }
-    section('C. Inference: Coverage & Hypothesis Test');
+    add('Avg HC0 SE', res.mean_se_hc0.toFixed(6), 'White SE without df correction');
+    add('Avg HC1 SE', res.mean_se_robust.toFixed(6), 'Ratio to Emp SD='+hc1Ratio.toFixed(2));
+    add('Avg HC2 SE', res.mean_se_hc2.toFixed(6), 'Leverage-corrected e²/(1-h)');
+    add('Avg HC3 SE', res.mean_se_hc3.toFixed(6), 'Ratio to Emp SD='+hc3Ratio.toFixed(2)+(hc3Ratio>=0.85&&hc3Ratio<=1.2?' \u2705 Match':' \u26A0\uFE0F Check'));
+    if (res.bootstrap_B_used > 0) add('Avg Bootstrap SE (B=' + res.bootstrap_B_used + ')', res.mean_se_boot.toFixed(6), 'Pairwise bootstrap');
+    section('C. Inference: Coverage & Rejection (with t_{df})');
     add('Classical 95% CI Coverage', (res.coverage_classic*100).toFixed(2)+'%');
-    add('Robust HC1 95% CI Coverage', (res.coverage_robust*100).toFixed(2)+'%');
-    add('Classical Rejection Rate', (res.rejection_classic*100).toFixed(2)+'%');
-    add('Robust HC1 Rejection Rate', (res.rejection_robust*100).toFixed(2)+'%');
+    add('HC0 95% CI Coverage', (res.coverage_hc0*100).toFixed(2)+'%');
+    add('HC1 95% CI Coverage', (res.coverage_robust*100).toFixed(2)+'%');
+    add('HC2 95% CI Coverage', (res.coverage_hc2*100).toFixed(2)+'%');
+    add('HC3 95% CI Coverage', (res.coverage_hc3*100).toFixed(2)+'%');
+    if (res.bootstrap_B_used > 0) add('Bootstrap 95% CI Coverage', (res.coverage_boot*100).toFixed(2)+'%');
+    var rejDesc = Math.abs(inp.beta1) < 1e-9 ? 'Test Size under H\u2080 (\u03b2\u2081=0, target 5%)' : 'Power against H\u2080 (\u03b2\u2081=0)';
+    add('Classical Rejection Rate', (res.rejection_classic*100).toFixed(2)+'%', rejDesc);
+    add('HC1 Rejection Rate', (res.rejection_robust*100).toFixed(2)+'%', rejDesc);
+    add('HC3 Rejection Rate', (res.rejection_hc3*100).toFixed(2)+'%', rejDesc);
   } else if(res.model_id===2) {
     section('A. OLS vs IV'); add('True \u03b2<sub>1</sub>',res.beta1_true.toFixed(4));
     add('OLS Mean',res.ols_mean.toFixed(6)); add('OLS Bias',res.ols_bias.toExponential(3)); add('OLS RMSE',res.ols_rmse.toFixed(6));
@@ -904,6 +995,15 @@ function renderResults(res, inp) {
     add('Naive Post-Only Mean',res.naive_mean.toFixed(6),'Biased by \u03b3+\u03b4'); add('Naive Bias',res.naive_bias.toExponential(3)); add('Naive RMSE',res.naive_rmse.toFixed(6));
     add('DiD Mean',res.did_mean.toFixed(6),'Biased only by \u03b4'); add('DiD Bias',res.did_bias.toExponential(3)); add('DiD SD',res.did_sd.toFixed(6)); add('DiD RMSE',res.did_rmse.toFixed(6));
     section('B. Theory & Coverage'); add('Parallel Trends Violation (\u03b4)',res.trend_violation.toFixed(4)); add('DiD 95% CI Coverage',(res.did_coverage*100).toFixed(2)+'%');
+  } else if(res.model_id===9) {
+    section('A. Multicollinearity / VIF');
+    add('True \u03b2<sub>1</sub>',res.beta1_true.toFixed(4));
+    add('Long Regression Mean (with x\u2082)',res.long_mean.toFixed(6));
+    add('Long Regression Bias',res.long_bias.toExponential(3),'Still unbiased');
+    add('Long Regression SD',res.mc_long_sd.toFixed(6),'Inflated by \u221aVIF');
+    add('Simple Regression SD (x\u2081 only)',res.mc_simple_sd.toFixed(6),'Benchmark without collinearity');
+    add('Variance Inflation Factor (VIF)',res.mc_vif.toFixed(4),'Theory: 1/(1-\u03c1\u00b2)');
+    add('Long 95% CI Coverage',(res.coverage*100).toFixed(2)+'%');
   }
   document.getElementById('resultsBody').innerHTML=rows.join('');
   updateSEBars(res,inp);
@@ -915,7 +1015,7 @@ function renderResults(res, inp) {
 }
 
 function updateHash(inp) {
-  var h='#m='+inp.model_id+'&n='+inp.n+'&r='+inp.reps+'&b0='+inp.beta0+'&b1='+inp.beta1+'&p1='+inp.param1+'&p2='+inp.param2+'&t='+inp.t_periods+'&s='+inp.seed+'&boot='+(inp.bootstrap_B||0);
+  var h='#m='+inp.model_id+'&n='+inp.n+'&r='+inp.reps+'&b0='+inp.beta0+'&b1='+inp.beta1+'&p1='+inp.param1+'&p2='+inp.param2+'&t='+inp.t_periods+'&s='+inp.seed+'&boot='+(inp.bootstrap_B||0)+'&ed='+(inp.err_dist||0);
   if(history.replaceState) history.replaceState(null,'',h); else location.hash=h;
 }
 function parseHashAndRun() {
@@ -928,6 +1028,7 @@ function parseHashAndRun() {
   if(map.n)nEl.value=map.n; if(map.r)repsEl.value=map.r; if(map.b0)beta0El.value=map.b0; if(map.b1)beta1El.value=map.b1;
   if(map.p1)p1El.value=map.p1; if(map.p2)p2El.value=map.p2; if(map.t)tEl.value=map.t; if(map.s)seedEl.value=map.s;
   if(map.boot) useBootEl.checked = (parseInt(map.boot,10) > 0);
+  if(map.ed !== undefined) errDistEl.value = map.ed;
   runSimulation();
 }
 
@@ -950,7 +1051,7 @@ sweepBtn.addEventListener('click', function(){
   var sweepReps=Math.min(base.reps,3000);
   var sweep=[];
   for(var i=0;i<Ns.length;i++){
-    var cfg={model_id:base.model_id,n:Ns[i],reps:sweepReps,t_periods:base.t_periods,beta0:base.beta0,beta1:base.beta1,param1:base.param1,param2:base.param2,bootstrap_B:0,seed:base.seed};
+    var cfg={model_id:base.model_id,n:Ns[i],reps:sweepReps,t_periods:base.t_periods,beta0:base.beta0,beta1:base.beta1,param1:base.param1,param2:base.param2,bootstrap_B:0,err_dist:base.err_dist,seed:base.seed};
     var r=callWasm(cfg);
     sweep.push({n:Ns[i],mean:r.mean_b1,bias:r.bias_b1,rmse:r.rmse_b1});
   }
@@ -984,43 +1085,38 @@ for(var ct=0;ct<codeTabs.length;ct++){
     if(lastInputs) updateCodeCompanion(lastInputs);
   });
 }
+fullLoopChk.addEventListener('change', function(){ if(lastInputs) updateCodeCompanion(lastInputs); });
+
 document.getElementById('csvBtn').addEventListener('click', function(){
   if(!lastResult) return;
   var lines=['metric,value'];
   lines.push('model_id,'+lastResult.model_id); lines.push('n,'+lastResult.n); lines.push('reps,'+lastResult.reps);
   lines.push('beta1_true,'+lastResult.beta1_true); lines.push('mean_b1,'+lastResult.mean_b1);
   lines.push('bias_b1,'+lastResult.bias_b1); lines.push('sd_b1,'+lastResult.sd_b1); lines.push('rmse_b1,'+lastResult.rmse_b1);
-  lines.push('coverage,'+lastResult.coverage); lines.push('rejection_rate,'+lastResult.rejection_rate);
-  if(lastResult.bootstrap_B_used>0){
-    lines.push('mean_se_boot,'+lastResult.mean_se_boot);
-    lines.push('coverage_boot,'+lastResult.coverage_boot);
-  }
+  lines.push('t_crit,'+lastResult.t_crit_used);
+  lines.push('coverage_classic,'+lastResult.coverage_classic);
+  lines.push('coverage_hc1,'+lastResult.coverage_robust);
+  lines.push('coverage_hc3,'+lastResult.coverage_hc3);
   if(lastSweep){ lines.push(''); lines.push('sweep_n,sweep_mean,sweep_bias,sweep_rmse'); for(var i=0;i<lastSweep.length;i++){ var s=lastSweep[i]; lines.push([s.n,s.mean,s.bias,s.rmse].join(',')); } }
   var blob=new Blob([lines.join('\n')+'\n'],{type:'text/csv'});
   var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='econ_mc_full_result.csv'; a.click();
 });
 
-// Pinned Runs
-function loadPins() {
-  try { return JSON.parse(localStorage.getItem('econ_mc_pins_v1') || '[]'); } catch(e) { return []; }
-}
-function savePins(pins) {
-  try { localStorage.setItem('econ_mc_pins_v1', JSON.stringify(pins)); } catch(e) {}
-}
+function loadPins() { try { return JSON.parse(localStorage.getItem('econ_mc_pins_v2') || '[]'); } catch(e) { return []; } }
+function savePins(pins) { try { localStorage.setItem('econ_mc_pins_v2', JSON.stringify(pins)); } catch(e) {} }
 function pinCurrentRun() {
   if (!lastResult || !lastInputs) return;
   var pins = loadPins();
   pins.unshift({ inp: lastInputs, res: lastResult, ts: new Date().toLocaleString() });
   if (pins.length > 5) pins = pins.slice(0, 5);
-  savePins(pins);
-  renderPins();
+  savePins(pins); renderPins();
 }
 function renderPins() {
   var pins = loadPins();
   if (!pins.length) { pinsCard.style.display = 'none'; return; }
   pinsCard.style.display = 'block';
   var html = '<thead><tr><th>#</th><th>Model</th><th>N</th><th>R</th><th>True \u03b2\u2081</th><th>Est E[\u03b2\u0302\u2081]</th><th>Bias</th><th>Emp SD</th><th>Coverage</th><th>Actions</th></tr></thead><tbody>';
-  var modelNames = ['OLS','HET','IV','Panel','Logit','Probit','OVB','AR1','DiD'];
+  var modelNames = ['OLS','HET','IV','Panel','Logit','Probit','OVB','AR1','DiD','VIF'];
   for (var i=0;i<pins.length;i++) {
     var p = pins[i], r = p.res;
     html += '<tr><td>'+(i+1)+'</td><td>'+(modelNames[r.model_id]||r.model_id)+'</td><td>'+r.n+'</td><td>'+r.reps+'</td><td>'+r.beta1_true.toFixed(2)+'</td><td>'+r.mean_b1.toFixed(4)+'</td><td>'+r.bias_b1.toExponential(2)+'</td><td>'+r.sd_b1.toFixed(4)+'</td><td>'+(r.coverage*100).toFixed(1)+'%</td><td><button class="btn-small" onclick="loadPin('+i+')">Load</button> <button class="btn-small" onclick="deletePin('+i+')">Delete</button></td></tr>';
@@ -1034,12 +1130,11 @@ function loadPin(i) {
   modelEl.value = String(p.inp.model_id); updateModelUI(false);
   nEl.value = p.inp.n; repsEl.value = p.inp.reps; beta0El.value = p.inp.beta0; beta1El.value = p.inp.beta1;
   seedEl.value = p.inp.seed; p1El.value = p.inp.param1; p2El.value = p.inp.param2; tEl.value = p.inp.t_periods;
+  errDistEl.value = p.inp.err_dist || 0;
   useBootEl.checked = (p.inp.bootstrap_B > 0);
   runSimulation();
 }
-function deletePin(i) {
-  var pins = loadPins(); pins.splice(i,1); savePins(pins); renderPins();
-}
+function deletePin(i) { var pins = loadPins(); pins.splice(i,1); savePins(pins); renderPins(); }
 function drawOverlay() {
   var pins = loadPins(); if (pins.length < 1) return;
   overlayWrap.style.display = 'block';
@@ -1049,11 +1144,7 @@ function drawOverlay() {
   var padL=45,padR=20,padT=20,padB=35, plotW=W-padL-padR, plotH=H-padT-padB;
   ctx.strokeStyle='#B8CCC6'; ctx.beginPath(); ctx.moveTo(padL,padT); ctx.lineTo(padL,H-padB); ctx.lineTo(W-padR,H-padB); ctx.stroke();
   var colors=['#00694E','#D4A017','#C0392B','#3B2C5E','#0B3B2C'];
-  var allMin=Infinity, allMax=-Infinity;
-  for (var i=0;i<pins.length;i++){ allMin=Math.min(allMin,pins[i].res.hist_min); allMax=Math.max(allMax,pins[i].res.hist_max); }
-  if (!isFinite(allMin) || !isFinite(allMax) || allMax<=allMin) { allMin=-1; allMax=2; }
-  var maxProb = 0.001;
-  var probs = [];
+  var maxProb = 0.001, probs = [];
   for (var i=0;i<pins.length;i++){
     var counts = pins[i].res.hist_counts || [];
     var tot = counts.reduce(function(a,b){return a+b;},0) || 1;
@@ -1064,52 +1155,33 @@ function drawOverlay() {
   var nBins = 25, bw = plotW / nBins;
   for (var i=0;i<pins.length;i++){
     var pr = probs[i];
-    ctx.strokeStyle = colors[i%colors.length];
-    ctx.fillStyle = colors[i%colors.length];
-    ctx.lineWidth = 2;
+    ctx.strokeStyle = colors[i%colors.length]; ctx.fillStyle = colors[i%colors.length]; ctx.lineWidth = 2;
     ctx.beginPath();
-    for (var k=0;k<pr.length;k++){
-      var x = padL + k*bw;
-      var y = H-padB - (pr[k]/maxProb)*plotH;
-      if (k===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
-    }
+    for (var k=0;k<pr.length;k++){ var x = padL + k*bw, y = H-padB - (pr[k]/maxProb)*plotH; if (k===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
     ctx.stroke();
     ctx.globalAlpha = 0.15;
-    ctx.beginPath();
-    ctx.moveTo(padL, H-padB);
-    for (var k=0;k<pr.length;k++){
-      var x = padL + k*bw;
-      var y = H-padB - (pr[k]/maxProb)*plotH;
-      ctx.lineTo(x,y);
-    }
-    ctx.lineTo(padL + pr.length*bw, H-padB);
-    ctx.closePath();
-    ctx.fill();
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = colors[i%colors.length];
-    ctx.fillRect(W-padR-110, padT + i*16, 12, 12);
-    ctx.fillStyle = '#1A2B25';
-    ctx.font = '11px system-ui';
-    var mn = ['OLS','HET','IV','Pan','Log','Pro','OVB','AR1','DiD'][pins[i].res.model_id] || 'M';
+    ctx.beginPath(); ctx.moveTo(padL, H-padB);
+    for (var k=0;k<pr.length;k++){ var x = padL + k*bw, y = H-padB - (pr[k]/maxProb)*plotH; ctx.lineTo(x,y); }
+    ctx.lineTo(padL + pr.length*bw, H-padB); ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
+    ctx.fillStyle = colors[i%colors.length]; ctx.fillRect(W-padR-110, padT + i*16, 12, 12);
+    ctx.fillStyle = '#1A2B25'; ctx.font = '11px system-ui';
+    var mn = ['OLS','HET','IV','Pan','Log','Pro','OVB','AR1','DiD','VIF'][pins[i].res.model_id] || 'M';
     ctx.fillText('#'+(i+1)+' '+mn+' (N='+pins[i].res.n+')', W-padR-94, padT + i*16 + 11);
   }
-  overlayNote.textContent = 'Normalized histograms of pinned runs. Colors match legend at top-right.';
+  overlayNote.textContent = 'Normalized histograms of pinned runs.';
 }
-window.loadPin = loadPin;
-window.deletePin = deletePin;
-
+window.loadPin = loadPin; window.deletePin = deletePin;
 document.getElementById('pinBtn').addEventListener('click', pinCurrentRun);
 document.getElementById('clearPinsBtn').addEventListener('click', function(){ savePins([]); renderPins(); overlayWrap.style.display='none'; });
 document.getElementById('overlayBtn').addEventListener('click', drawOverlay);
 
-// Lab Report Export
 function buildReportHTML() {
   if (!lastResult || !lastInputs) return '';
   var inp = lastInputs, res = lastResult;
   var histUrl = document.getElementById('histCanvas').toDataURL('image/png');
-  var convUrl = sweepActive ? document.getElementById('convCanvas').toDataURL('image/png') : '';
-  var powerUrl = powerActive ? document.getElementById('powerCanvas').toDataURL('image/png') : '';
-  var modelNames = ['OLS (Homoskedastic)','Heteroskedasticity + Robust HC1','IV / 2SLS','Panel FE vs RE vs Pooled','Logit MLE','Probit MLE','Omitted Variable Bias (OVB)','Serial Correlation AR(1) + HAC','Difference-in-Differences'];
+  var convUrl = document.getElementById('convCanvas').toDataURL('image/png');
+  var powerUrl = document.getElementById('powerCanvas').toDataURL('image/png');
+  var modelNames = ['OLS (Homoskedastic)','Heteroskedasticity + HC0-HC3','IV / 2SLS','Panel FE vs RE vs Pooled','Logit MLE','Probit MLE','Omitted Variable Bias (OVB)','Serial Correlation AR(1) + HAC','Difference-in-Differences','Multicollinearity / VIF'];
   var modelName = modelNames[res.model_id] || ('Model '+res.model_id);
   var kpiHtml = document.getElementById('kpiGrid').innerHTML;
   var resultsHtml = document.getElementById('resultsBody').innerHTML;
@@ -1117,45 +1189,18 @@ function buildReportHTML() {
   var expWhy = document.getElementById('expWhy').textContent;
   var expDo = document.getElementById('expDo').textContent;
   var codeText = document.getElementById('codeBox').textContent;
-
-  return '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Econ-MC Lab Report | Ohio University</title><style>' +
-    'body{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#1A2B25;line-height:1.45;}' +
-    'h1{color:#0B3B2C;margin-bottom:0.2rem;} h2{color:#00694E;border-bottom:2px solid #00694E;padding-bottom:0.3rem;margin-top:1.5rem;}' +
-    '.ou-header{border-bottom:4px solid #00694E;padding-bottom:0.8rem;margin-bottom:1rem;}' +
-    '.meta{font-size:0.9rem;color:#3E5A50;}' +
-    'table{border-collapse:collapse;width:100%;margin:0.8rem 0;} th,td{border:1px solid #D7E3DF;padding:0.45rem 0.65rem;text-align:left;} th{background:#0B3B2C;color:#fff;}' +
-    '.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.6rem;margin:0.8rem 0;}' +
-    '.kpi-card{background:#F8FBFA;border:1px solid #D7E3DF;border-left:5px solid #00694E;padding:0.6rem;border-radius:6px;}' +
-    '.kpi-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;color:#4E665E;} .kpi-value{font-size:1.2rem;font-weight:800;color:#0B3B2C;}' +
-    'pre{background:#0F1F1A;color:#E9F5F0;padding:0.8rem;border-radius:6px;overflow-x:auto;font-size:0.82rem;}' +
-    'img{max-width:100%;border:1px solid #D7E3DF;border-radius:6px;margin:0.5rem 0;}' +
-    '.refs p{padding-left:1.5rem;text-indent:-1.5rem;font-size:0.88rem;line-height:1.5;}' +
-    '@media print{body{margin:0.5cm;}}' +
-    '</style></head><body>' +
-    '<div class="ou-header"><h1>Econ-MC Lab Report — Ohio University</h1>' +
-    '<div class="meta"><strong>Author:</strong> Gideon Ofosuhene &middot; MA Economics, Ohio University<br>' +
-    '<strong>Model:</strong> ' + modelName + ' &middot; <strong>N:</strong> ' + res.n + ' &middot; <strong>R:</strong> ' + res.reps + ' &middot; <strong>True &beta;<sub>1</sub>:</strong> ' + res.beta1_true.toFixed(4) + ' &middot; <strong>Seed:</strong> ' + inp.seed + '</div></div>' +
-    '<h2>1. KPI Summary</h2>' + kpiHtml +
-    '<h2>2. Results Table</h2><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>' + resultsHtml + '</tbody></table>' +
-    '<h2>3. Sampling Distribution</h2><img src="' + histUrl + '" alt="Histogram">' +
-    (convUrl ? '<h2>4. Convergence Sweep</h2><img src="' + convUrl + '" alt="Convergence">' : '') +
-    (powerUrl ? '<h2>5. Power & Size Study</h2><img src="' + powerUrl + '" alt="Power">' : '') +
-    '<h2>6. Structured Explanation</h2>' +
-    '<p><strong>What happened?</strong> ' + expWhat + '</p>' +
-    '<p><strong>Why did it happen?</strong> ' + expWhy + '</p>' +
-    '<p><strong>What should you do?</strong> ' + expDo + '</p>' +
-    '<h2>7. Companion Code (Stata / R / Python)</h2><pre>' + codeText.replace(/</g,'&lt;') + '</pre>' +
-    '<h2>8. References (APA 7th Edition)</h2><div class="refs">' +
-    '<p>Angrist, J. D., &amp; Pischke, J.-S. (2009). <em>Mostly harmless econometrics: An empiricist\'s companion</em>. Princeton University Press.</p>' +
-    '<p>Arellano, M. (1987). Computing robust standard errors for within-groups estimators. <em>Oxford Bulletin of Economics and Statistics, 49</em>(4), 431&ndash;434.</p>' +
-    '<p>Gujarati, D. N., &amp; Porter, D. C. (2009). <em>Basic econometrics</em> (5th ed.). McGraw-Hill/Irwin.</p>' +
-    '<p>MacKinnon, J. G., &amp; White, H. (1985). Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties. <em>Journal of Econometrics, 29</em>(3), 305&ndash;325.</p>' +
-    '<p>Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. <em>Econometrica, 55</em>(3), 703&ndash;708.</p>' +
-    '<p>White, H. (1980). A heteroskedasticity-consistent covariance matrix estimator and a direct test for heteroskedasticity. <em>Econometrica, 48</em>(4), 817&ndash;838.</p>' +
-    '<p>Wooldridge, J. M. (2016). <em>Introductory econometrics: A modern approach</em> (6th ed.). Cengage Learning.</p>' +
-    '<p>Ofosuhene, G. (2026). <em>Econ-MC Lab: Econometric Monte Carlo simulator</em> [Computer software]. Ohio University. https://projectdrbondzie.github.io/econ-mc/</p>' +
-    '</div><p style="margin-top:1.5rem;font-size:0.8rem;color:#4E665E;">Generated from https://projectdrbondzie.github.io/econ-mc/ — reproducible via share link hash.</p>' +
-    '</body></html>';
+  var out = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Econ-MC Lab Report | Ohio University</title><style>body{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#1A2B25;line-height:1.45;}h1{color:#0B3B2C;margin-bottom:0.2rem;}h2{color:#00694E;border-bottom:2px solid #00694E;padding-bottom:0.3rem;margin-top:1.5rem;}.ou-header{border-bottom:4px solid #00694E;padding-bottom:0.8rem;margin-bottom:1rem;}.meta{font-size:0.9rem;color:#3E5A50;}table{border-collapse:collapse;width:100%;margin:0.8rem 0;}th,td{border:1px solid #D7E3DF;padding:0.45rem 0.65rem;text-align:left;}th{background:#0B3B2C;color:#fff;}pre{background:#0F1F1A;color:#E9F5F0;padding:0.8rem;border-radius:6px;overflow-x:auto;font-size:0.82rem;}img{max-width:100%;border:1px solid #D7E3DF;border-radius:6px;margin:0.5rem 0;}.refs p{padding-left:1.5rem;text-indent:-1.5rem;font-size:0.88rem;line-height:1.5;}@media print{body{margin:0.5cm;}}</style></head><body>';
+  out += '<div class="ou-header"><h1>Econ-MC Lab Report — Ohio University</h1><div class="meta"><strong>Author:</strong> Gideon Ofosuhene &middot; MA Economics, Ohio University<br><strong>Model:</strong> ' + modelName + ' &middot; <strong>N:</strong> ' + res.n + ' &middot; <strong>R:</strong> ' + res.reps + ' &middot; <strong>True &beta;<sub>1</sub>:</strong> ' + res.beta1_true.toFixed(4) + ' &middot; <strong>Seed:</strong> ' + inp.seed + ' &middot; <strong>Error Dist:</strong> ' + ERR_NAMES[res.err_dist_used] + ' &middot; <strong>t<sub>crit</sub>:</strong> ' + res.t_crit_used.toFixed(3) + '</div></div>';
+  out += '<h2>1. KPI Summary</h2>' + kpiHtml;
+  out += '<h2>2. Results Table</h2><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>' + resultsHtml + '</tbody></table>';
+  out += '<h2>3. Sampling Distribution</h2><img src="' + histUrl + '" alt="Histogram">';
+  out += '<h2>4. Convergence Sweep</h2><img src="' + convUrl + '" alt="Convergence">';
+  out += '<h2>5. Power & Size Study</h2><img src="' + powerUrl + '" alt="Power">';
+  out += '<h2>6. Structured Explanation</h2><p><strong>What happened?</strong> ' + expWhat + '</p><p><strong>Why did it happen?</strong> ' + expWhy + '</p><p><strong>What should you do?</strong> ' + expDo + '</p>';
+  out += '<h2>7. Companion Code (Stata / R / Python)</h2><pre>' + codeText.replace(/</g,'&lt;') + '</pre>';
+  out += '<h2>8. References (APA 7th Edition)</h2><div class="refs"><p>Angrist, J. D., &amp; Pischke, J.-S. (2009). Mostly harmless econometrics: An empiricist\'s companion. Princeton University Press.</p><p>Arellano, M. (1987). Computing robust standard errors for within-groups estimators. Oxford Bulletin of Economics and Statistics, 49(4), 431–434.</p><p>Gujarati, D. N., &amp; Porter, D. C. (2009). Basic econometrics (5th ed.). McGraw-Hill/Irwin.</p><p>MacKinnon, J. G., &amp; White, H. (1985). Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties. Journal of Econometrics, 29(3), 305–325.</p><p>Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. Econometrica, 55(3), 703–708.</p><p>White, H. (1980). A heteroskedasticity-consistent covariance matrix estimator and a direct test for heteroskedasticity. Econometrica, 48(4), 817–838.</p><p>Wooldridge, J. M. (2016). Introductory econometrics: A modern approach (6th ed.). Cengage Learning.</p><p>Ofosuhene, G. (2026). Econ-MC Lab: Econometric Monte Carlo simulator [Computer software]. Ohio University. https://projectdrbondzie.github.io/econ-mc/</p></div>';
+  out += '<p style="margin-top:1.5rem;font-size:0.8rem;color:#4E665E;">Generated from https://projectdrbondzie.github.io/econ-mc/ — reproducible via share link hash.</p></body></html>';
+  return out;
 }
 document.getElementById('reportBtn').addEventListener('click', function(){
   var html = buildReportHTML();
@@ -1177,14 +1222,15 @@ document.getElementById('printBtn').addEventListener('click', function(){
 });
 
 var PRESETS={
-  ols:{m:0,n:50,reps:10000,b0:1.0,b1:0.5,p1:0,p2:0,t:5,s:42},
-  het:{m:1,n:50,reps:10000,b0:1.0,b1:0.5,p1:4.0,p2:0,t:5,s:42},
-  ovb:{m:6,n:100,reps:5000,b0:1.0,b1:0.5,p1:0.6,p2:0.8,t:5,s:42},
-  ivweak:{m:2,n:100,reps:5000,b0:1.0,b1:0.5,p1:0.8,p2:0.2,t:5,s:42},
-  panel:{m:3,n:30,reps:3000,b0:1.0,b1:0.5,p1:0.8,p2:0,t:5,s:42},
-  logit:{m:4,n:200,reps:2000,b0:-2.5,b1:1.0,p1:0,p2:0,t:5,s:42},
-  ar1:{m:7,n:200,reps:3000,b0:1.0,b1:0.5,p1:0.7,p2:0,t:5,s:42},
-  did:{m:8,n:100,reps:3000,b0:1.0,b1:0.5,p1:0.4,p2:1.0,t:5,s:42}
+  ols:{m:0,n:50,reps:10000,b0:1.0,b1:0.5,p1:0,p2:0,t:5,s:42,ed:0},
+  het:{m:1,n:50,reps:10000,b0:1.0,b1:0.5,p1:4.0,p2:0,t:5,s:42,ed:0},
+  ovb:{m:6,n:100,reps:5000,b0:1.0,b1:0.5,p1:0.6,p2:0.8,t:5,s:42,ed:0},
+  ivweak:{m:2,n:100,reps:5000,b0:1.0,b1:0.5,p1:0.8,p2:0.2,t:5,s:42,ed:0},
+  panel:{m:3,n:30,reps:3000,b0:1.0,b1:0.5,p1:0.8,p2:0,t:5,s:42,ed:0},
+  logit:{m:4,n:200,reps:2000,b0:-2.5,b1:1.0,p1:0,p2:0,t:5,s:42,ed:0},
+  ar1:{m:7,n:200,reps:3000,b0:1.0,b1:0.5,p1:0.7,p2:0,t:5,s:42,ed:0},
+  did:{m:8,n:100,reps:3000,b0:1.0,b1:0.5,p1:0.4,p2:1.0,t:5,s:42,ed:0},
+  vif:{m:9,n:100,reps:3000,b0:1.0,b1:0.5,p1:0.8,p2:0,t:5,s:42,ed:0}
 };
 function applyPresetKey(key){
   var p=PRESETS[key]; if(!p) return;
@@ -1192,6 +1238,7 @@ function applyPresetKey(key){
   modelEl.value=String(p.m); updateModelUI(false);
   nEl.value=p.n; repsEl.value=p.reps; beta0El.value=p.b0; beta1El.value=p.b1;
   p1El.value=p.p1; p2El.value=p.p2; tEl.value=p.t; seedEl.value=p.s;
+  errDistEl.value=String(p.ed);
   useBootEl.checked = false;
   runSimulation();
 }
@@ -1201,14 +1248,15 @@ for(var i=0;i<presetBtns.length;i++){
 }
 
 var GUIDED_STEPS=[
-  {key:'ols', title:'Step 1/8: OLS & Asymptotics', prompt:'Run OLS and check Classical coverage (~95%) and Empirical SD vs Classical SE.', q:'Should Classical SE match Empirical SD under homoskedasticity?', a:'Yes! Both match and 95% coverage is ~95%.'},
-  {key:'het', title:'Step 2/8: Heteroskedasticity + HC1', prompt:'Run HET with gamma=4 and compare Classical SE (red) vs HC1 (green) against Empirical SD.', q:'Which SE stays valid under heteroskedasticity?', a:'Robust HC1 SE matches Empirical SD and restores ~95% coverage.'},
-  {key:'ovb', title:'Step 3/8: Omitted Variable Bias', prompt:'Run OVB with rho=0.6, beta2=0.8 and click Convergence Sweep.', q:'Does short bias disappear as N -> 1000?', a:'No! Bias stays near +0.48 = beta2*rho.'},
-  {key:'ivweak', title:'Step 4/8: IV / 2SLS', prompt:'Run Weak vs Strong IV and check First-stage F.', q:'What happens when First-stage F < 10?', a:'Weak instrument: IV bias and coverage break down.'},
-  {key:'panel', title:'Step 5/8: Panel FE vs RE vs Pooled', prompt:'Run Panel with rho_FE=0.8 and compare Pooled, FE, RE biases.', q:'Which estimator is unbiased when c_i correlates with x?', a:'Fixed Effects (Within). RE is efficient only if uncorrelated.'},
-  {key:'logit', title:'Step 6/8: Rare Credit Default (Logit)', prompt:'Run Logit with beta0=-2.5 and inspect convergence and AME bias.', q:'Should you report raw logit coefficients?', a:'Better to report Average Marginal Effects (AME).'},
-  {key:'ar1', title:'Step 7/8: Serial Correlation + HAC', prompt:'Run AR(1) with rho=0.7 and compare Classical vs Newey-West HAC coverage.', q:'Which SE is valid under serial correlation?', a:'Newey-West HAC SE restores ~95% coverage.'},
-  {key:'did', title:'Step 8/8: Difference-in-Differences', prompt:'Run DiD with delta=0.4 and gamma=1.0; compare Naive vs DiD bias.', q:'What causes DiD bias when parallel trends fail?', a:'Bias equals delta; Naive also includes baseline gap gamma.'}
+  {key:'ols', title:'Step 1/9: OLS & Asymptotics', prompt:'Run OLS with t_{N-2} critical values and inspect Classical vs HC1/HC3 coverage.', q:'Should Classical SE match Empirical SD under homoskedasticity?', a:'Yes! And t_{N-2} gives ~95% coverage.'},
+  {key:'het', title:'Step 2/9: Heteroskedasticity + HC0–HC3', prompt:'Run HET with gamma=4 and compare HC1 vs HC3 coverage against Classical.', q:'Which SE restores ~95% coverage under heteroskedasticity?', a:'HC1/HC2/HC3 with t_{df}; HC3 is best calibrated in small samples.'},
+  {key:'ovb', title:'Step 3/9: Omitted Variable Bias', prompt:'Run OVB with rho=0.6, beta2=0.8 and click Convergence Sweep.', q:'Does short bias disappear as N -> 1000?', a:'No! Bias stays near +0.48 = beta2*rho.'},
+  {key:'ivweak', title:'Step 4/9: IV / 2SLS', prompt:'Run Weak vs Strong IV and check First-stage F.', q:'What happens when First-stage F < 10?', a:'Weak instrument: IV bias and coverage break down.'},
+  {key:'panel', title:'Step 5/9: Panel FE vs RE vs Pooled', prompt:'Run Panel with rho_FE=0.8 and compare Pooled, FE, RE biases.', q:'Which estimator is unbiased when c_i correlates with x?', a:'Fixed Effects (Within). RE is efficient only if uncorrelated.'},
+  {key:'logit', title:'Step 6/9: Rare Credit Default (Logit)', prompt:'Run Logit with beta0=-2.5 and inspect convergence and AME bias.', q:'Should you report raw logit coefficients?', a:'Better to report Average Marginal Effects (AME).'},
+  {key:'ar1', title:'Step 7/9: Serial Correlation + HAC', prompt:'Run AR(1) with rho=0.7 and compare Classical vs Newey-West HAC coverage.', q:'Which SE is valid under serial correlation?', a:'Newey-West HAC SE restores ~95% coverage.'},
+  {key:'did', title:'Step 8/9: Difference-in-Differences', prompt:'Run DiD with delta=0.4 and gamma=1.0; compare Naive vs DiD bias.', q:'What causes DiD bias when parallel trends fail?', a:'Bias equals delta; Naive also includes baseline gap gamma.'},
+  {key:'vif', title:'Step 9/9: Multicollinearity / VIF', prompt:'Run VIF with rho=0.8 and compare Simple SD vs Long Regression SD.', q:'Does multicollinearity bias OLS or inflate SE?', a:'It inflates SE by sqrt(VIF)=1/sqrt(1-rho^2) while keeping OLS unbiased.'}
 ];
 var guidedIndex=-1;
 document.getElementById('guidedBtn').addEventListener('click', function(){ guidedIndex=0; showGuidedStep(); });
@@ -1223,11 +1271,10 @@ function showGuidedStep(){
   document.getElementById('guidedAnswer').textContent=st.a;
   document.getElementById('guidedAnswer').style.display='none';
   document.getElementById('guidedNextBtn').style.display='none';
-  document.getElementById('guidedBtn').textContent='Guided Lab (Step '+(guidedIndex+1)+'/8)';
+  document.getElementById('guidedBtn').textContent='Guided Lab (Step '+(guidedIndex+1)+'/9)';
   applyPresetKey(st.key);
 }
 
-// Real Data Lab
 var realDataState=null;
 document.getElementById('csvFile').addEventListener('change', function(e){
   var file=e.target.files[0]; if(!file) return;
@@ -1297,32 +1344,40 @@ document.getElementById('csvAnalyzeBtn').addEventListener('click', function(){
   var sxx=0,sxy=0; for(var i=0;i<n;i++){ var dx=X2[i]-mx; sxx+=dx*dx; sxy+=dx*(Y2[i]-my); }
   if(sxx<1e-12){ alert('Zero variance in X.'); return; }
   var b1=sxy/sxx, b0=my-b1*mx;
-  var sse=0, meat=0;
+  var sse=0, meat0=0, meat2=0, meat3=0;
   for(var i=0;i<n;i++){
     var e=Y2[i]-b0-b1*X2[i], dx=X2[i]-mx;
-    sse+=e*e; meat+=dx*dx*e*e;
+    var hii = 1/n + (dx*dx)/sxx;
+    var omh = Math.max(1e-4, 1 - hii);
+    sse += e*e; meat0 += dx*dx*e*e; meat2 += (dx*dx*e*e)/omh; meat3 += (dx*dx*e*e)/(omh*omh);
   }
   var s2=sse/(n-2);
   var seCls=Math.sqrt(s2/sxx);
-  var seHc1=Math.sqrt((n/(n-2))*meat/(sxx*sxx));
-  var tCls=b1/seCls, tHc1=b1/seHc1;
-  var ciClsLo=b1-1.96*seCls, ciClsHi=b1+1.96*seCls;
-  var ciHc1Lo=b1-1.96*seHc1, ciHc1Hi=b1+1.96*seHc1;
+  var seHc1=Math.sqrt((n/(n-2))*meat0/(sxx*sxx));
+  var seHc3=Math.sqrt(meat3/(sxx*sxx));
+  var tc = (n>5) ? (1.959964 + 2.37227/(n-2) + 2.82/((n-2)*(n-2))) : 2.2;
+  var tCls=b1/seCls, tHc1=b1/seHc1, tHc3=b1/seHc3;
+  var ciClsLo=b1-tc*seCls, ciClsHi=b1+tc*seCls;
+  var ciHc1Lo=b1-tc*seHc1, ciHc1Hi=b1+tc*seHc1;
+  var ciHc3Lo=b1-tc*seHc3, ciHc3Hi=b1+tc*seHc3;
   var html='<table><thead><tr><th>Metric</th><th style="text-align:right">Value</th></tr></thead><tbody>';
   html+='<tr><td>Obs (after transformation)</td><td class="val">'+n+'</td></tr>';
   html+='<tr><td>Intercept (\u03b2\u2080)</td><td class="val">'+b0.toFixed(6)+'</td></tr>';
   html+='<tr><td>Slope (\u03b2\u2081)</td><td class="val">'+b1.toFixed(6)+'</td></tr>';
+  html+='<tr><td>t critical (df='+(n-2)+')</td><td class="val">'+tc.toFixed(4)+'</td></tr>';
   html+='<tr><td>Classical SE</td><td class="val">'+seCls.toFixed(6)+'</td></tr>';
   html+='<tr><td>Robust HC1 SE</td><td class="val">'+seHc1.toFixed(6)+'</td></tr>';
+  html+='<tr><td>Robust HC3 SE</td><td class="val">'+seHc3.toFixed(6)+'</td></tr>';
   html+='<tr><td>Classical t-stat</td><td class="val">'+tCls.toFixed(4)+'</td></tr>';
   html+='<tr><td>Robust HC1 t-stat</td><td class="val">'+tHc1.toFixed(4)+'</td></tr>';
+  html+='<tr><td>Robust HC3 t-stat</td><td class="val">'+tHc3.toFixed(4)+'</td></tr>';
   html+='<tr><td>Classical 95% CI</td><td class="val">['+ciClsLo.toFixed(5)+', '+ciClsHi.toFixed(5)+']</td></tr>';
   html+='<tr><td>Robust HC1 95% CI</td><td class="val">['+ciHc1Lo.toFixed(5)+', '+ciHc1Hi.toFixed(5)+']</td></tr>';
+  html+='<tr><td>Robust HC3 95% CI</td><td class="val">['+ciHc3Lo.toFixed(5)+', '+ciHc3Hi.toFixed(5)+']</td></tr>';
   html+='</tbody></table>';
   document.getElementById('csvResults').innerHTML=html;
 });
 
-// References toggle
 var refsBtn = document.getElementById('refsBtn');
 var refsCard = document.getElementById('referencesCard');
 var refsBtnText = document.getElementById('refsBtnText');
@@ -1334,6 +1389,15 @@ if (refsBtn && refsCard && refsBtnText) {
     refsBtnText.textContent = isHidden ? 'Hide Academic References (APA 7th Edition)' : 'Show Academic References (APA 7th Edition)';
   });
 }
+
+window.getInputs = getInputs;
+window.callWasm = callWasm;
+window.drawHistogram = drawHistogram;
+window.drawConvergence = drawConvergence;
+window.runPowerStudy = runPowerStudy;
+window.generateCode = generateCode;
+window.updateCodeCompanion = updateCodeCompanion;
 </script>
+  <script src="lab_extras.js"></script>
 </body>
 </html>
