@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -121,6 +121,7 @@
       <button id="runBtn" class="btn-primary" disabled>Run Simulation</button>
       <button id="sweepBtn" class="btn-gold" disabled aria-pressed="false">Show Convergence Sweep (N &rarr; &infin;)</button>
       <button id="csvBtn" class="btn-secondary" disabled>Download CSV</button>
+      <button id="shareBtn" class="btn-secondary" disabled>Copy Share Link</button>
     </div>
     <div class="note" id="modelHint"></div>
   </div>
@@ -419,7 +420,7 @@ function drawHistogram(res) {
 
   document.getElementById('histNote').innerHTML =
     'Red dashed = True \u03b2\u2081 (' + res.beta1_true.toFixed(3) +
-    ') &middot; Gold = Estimated \u03b2\u2081 (\u03b2\u0302\u2081) (' + res.mean_b1.toFixed(4) +
+    ') &middot; Gold = E[\u03b2\u0302\u2081] (' + res.mean_b1.toFixed(4) +
     ') &middot; Empirical SD = ' + res.sd_b1.toFixed(4);
 }
 
@@ -577,8 +578,8 @@ function renderResults(res, inp) {
   if (res.model_id === 0 || res.model_id === 1) {
     section('A. Core Estimator & Sampling Variability');
     add('True \u03b2<sub>1</sub> (planted truth)', res.beta1_true.toFixed(4), 'The true slope in the DGP');
-    add('Estimated \u03b2<sub>1</sub> (\u03b2&#770;<sub>1</sub>)', res.mean_b1.toFixed(6), 'Average of all R estimated slopes');
-    add('Bias', res.bias_b1.toExponential(3), 'Estimated \u03b2\u0302\u2081 minus True \u03b2\u2081');
+    add('Estimated E[\u03b2&#770;<sub>1</sub>] (\u03b2&#770;<sub>1</sub>)', res.mean_b1.toFixed(6), 'Monte Carlo mean \u2248 E[\u03b2\u0302\u2081] = (1/R)\u03a3 \u03b2\u0302\u2081\u207d\u02b3\u207e across R samples');
+    add('Bias', res.bias_b1.toExponential(3), 'Bias = E[\u03b2\u0302\u2081] \u2212 \u03b2\u2081 (estimated via Monte Carlo mean \u2212 true \u03b2\u2081)');
     add('Empirical SD', res.sd_b1.toFixed(6), 'Actual spread of \u03b2\u0302\u2081 across simulations');
     add('RMSE', res.rmse_b1.toFixed(6), 'Root Mean Squared Error around True \u03b2\u2081');
     add('MC SE of Bias', (res.mc_se_bias || 0).toFixed(6), 'Simulation noise in the Bias number');
@@ -626,7 +627,7 @@ function renderResults(res, inp) {
   } else if (res.model_id === 4 || res.model_id === 5) {
     section('A. Binary Choice MLE (Credit Default)');
     add('True \u03b2<sub>1</sub>', res.beta1_true.toFixed(4));
-    add('Estimated \u03b2<sub>1</sub> (\u03b2&#770;<sub>1</sub>)', res.mean_b1.toFixed(6));
+    add('Estimated E[\u03b2&#770;<sub>1</sub>] (\u03b2&#770;<sub>1</sub>)', res.mean_b1.toFixed(6), 'Monte Carlo mean \u2248 E[\u03b2\u0302\u2081] across R samples');
     add('Bias', res.bias_b1.toExponential(3));
     add('Empirical SD', res.sd_b1.toFixed(6));
     add('RMSE', res.rmse_b1.toFixed(6));
@@ -697,10 +698,23 @@ function runSimulation() {
   drawHistogram(res);
   showDiag(inp, res);
   updateHash(inp);
-  document.getElementById('csvBtn').disabled = false;
+  document.getElementById('csvBtn').disabled = false; document.getElementById('shareBtn').disabled = false;
 }
 
 document.getElementById('runBtn').addEventListener('click', runSimulation);
+document.getElementById('shareBtn').addEventListener('click', function () {
+  var url = location.href;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(function () {
+      var b = document.getElementById('shareBtn');
+      var old = b.textContent;
+      b.textContent = 'Copied!';
+      setTimeout(function () { b.textContent = old; }, 1500);
+    });
+  } else {
+    prompt('Copy this shareable link:', url);
+  }
+});
 
 sweepBtn.addEventListener('click', function () {
   if (!Module) return;
@@ -737,7 +751,7 @@ sweepBtn.addEventListener('click', function () {
   drawHistogram(res);
   showDiag(base, res);
   updateHash(base);
-  document.getElementById('csvBtn').disabled = false;
+  document.getElementById('csvBtn').disabled = false; document.getElementById('shareBtn').disabled = false;
 });
 
 document.getElementById('csvBtn').addEventListener('click', function () {
