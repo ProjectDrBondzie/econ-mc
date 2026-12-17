@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -34,13 +34,15 @@
   input, select { padding: 0.5rem; font-size: 0.98rem; border: 1px solid #B8CCC6; border-radius: 6px; background: #fff; }
   input:focus, select:focus { outline: 2px solid var(--ou-green); border-color: var(--ou-green); }
   .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-  button { padding: 0.65rem 1.15rem; font-size: 0.96rem; font-weight: 600; border-radius: 6px; cursor: pointer; border: 2px solid var(--ou-green); }
+  button { padding: 0.62rem 1.05rem; font-size: 0.94rem; font-weight: 600; border-radius: 6px; cursor: pointer; border: 2px solid var(--ou-green); }
   button:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn-primary { background: var(--ou-green); color: var(--ou-white); }
   .btn-primary:hover:not(:disabled) { background: var(--ou-dark-green); border-color: var(--ou-dark-green); }
   .btn-secondary { background: var(--ou-white); color: var(--ou-green); }
   .btn-gold { background: var(--ou-gold); color: #111; border-color: #A67C00; }
   .btn-gold.active-toggle { background: var(--ou-dark-green); color: #fff; border-color: var(--ou-dark-green); }
+  .btn-purple { background: #3B2C5E; color: #fff; border-color: #2A1F45; }
+  .btn-purple.active-toggle { background: #1F1633; }
   table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; }
   th, td { border: 1px solid var(--ou-border); padding: 0.55rem 0.75rem; }
   th { background: var(--ou-dark-green); color: var(--ou-white); text-align: left; }
@@ -68,6 +70,16 @@
   .bar-fill-cls { background: #C0392B; height: 100%; }
   .bar-fill-rob { background: #00694E; height: 100%; }
   .bar-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .code-tabs { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; flex-wrap: wrap; }
+  .code-tab { padding: 0.35rem 0.75rem; font-size: 0.84rem; font-weight: 600; border-radius: 6px; cursor: pointer; border: 1px solid var(--ou-green); background: #E8F2EF; color: var(--ou-dark-green); }
+  .code-tab.active { background: var(--ou-green); color: #fff; }
+  pre.code-box { background: #0F1F1A; color: #E9F5F0; padding: 0.9rem; border-radius: 8px; overflow-x: auto; font-size: 0.86rem; line-height: 1.45; margin: 0.5rem 0 0; }
+  .explain-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-top: 0.5rem; }
+  .explain-box { background: #F8FBFA; border: 1px solid var(--ou-border); border-left: 4px solid var(--ou-green); border-radius: 6px; padding: 0.75rem; font-size: 0.88rem; line-height: 1.45; }
+  .explain-box h4 { margin: 0 0 0.35rem; font-size: 0.88rem; color: var(--ou-dark-green); }
+  .guided-box { background: #F0F7F4; border: 1px dashed var(--ou-green); border-radius: 8px; padding: 0.8rem 1rem; margin-bottom: 1rem; }
+  .guided-box h3 { margin: 0 0 0.3rem; font-size: 0.98rem; color: var(--ou-dark-green); }
+  .checkpoint { margin-top: 0.5rem; padding: 0.5rem 0.75rem; background: #fff; border: 1px solid var(--ou-border); border-radius: 6px; font-size: 0.86rem; }
   footer { text-align: center; font-size: 0.85rem; color: #4E665E; padding: 1rem; border-top: 3px solid var(--ou-green); background: var(--ou-white); }
 </style>
 </head>
@@ -76,12 +88,12 @@
 <header>
   <div class="logo-wrap"><img src="ohio-logo.jpg" alt="Ohio University Logo"></div>
   <h1>Econometric Monte Carlo Lab</h1>
-  <p>OLS &middot; Heteroskedasticity/HC1 &middot; OVB &middot; IV/2SLS &middot; Panel FE &middot; Logit/Probit</p>
+  <p>OLS &middot; Heteroskedasticity/HC1 &middot; OVB &middot; IV/2SLS &middot; Panel FE &middot; Logit/Probit &middot; Power/Size &middot; Code Companion</p>
 </header>
 
 <main>
   <div class="card">
-    <h2>1. Presets &amp; Model Settings</h2>
+    <h2>1. Presets, Guided Lab &amp; Model Settings</h2>
     <div class="status" id="status">Loading WebAssembly module...</div>
 
     <div class="presets">
@@ -91,6 +103,18 @@
       <button class="preset-btn" data-preset="ivweak">Weak vs Strong IV</button>
       <button class="preset-btn" data-preset="panel">Panel FE vs Pooled</button>
       <button class="preset-btn" data-preset="logit">Rare Credit Default (Logit)</button>
+      <button class="preset-btn" id="guidedBtn" style="background:#0B3B2C;color:#fff;">Start Guided Lab (Step 1/6)</button>
+    </div>
+
+    <div id="guidedBox" class="guided-box" style="display:none">
+      <h3 id="guidedTitle">Guided Lab</h3>
+      <div id="guidedPrompt"></div>
+      <div class="checkpoint">
+        <strong>Checkpoint:</strong> <span id="guidedQuestion"></span><br>
+        <button class="preset-btn" id="guidedRevealBtn" style="margin-top:0.4rem">Show Answer</button>
+        <span id="guidedAnswer" style="display:none; margin-left:0.5rem; font-weight:600; color:#00694E"></span>
+        <button class="preset-btn" id="guidedNextBtn" style="margin-top:0.4rem; margin-left:0.5rem; display:none">Next Step &rarr;</button>
+      </div>
     </div>
 
     <div class="formula" id="formulaCard">Loading formula...</div>
@@ -121,6 +145,7 @@
     <div class="actions">
       <button id="runBtn" class="btn-primary" disabled>Run Simulation</button>
       <button id="sweepBtn" class="btn-gold" disabled aria-pressed="false">Show Convergence Sweep (N &rarr; &infin;)</button>
+      <button id="powerBtn" class="btn-purple" disabled aria-pressed="false">Show Power &amp; Size Study</button>
       <button id="csvBtn" class="btn-secondary" disabled>Download CSV</button>
       <button id="shareBtn" class="btn-secondary" disabled>Copy Share Link</button>
     </div>
@@ -143,9 +168,17 @@
     </div>
   </div>
 
+  <div class="card" id="powerCard" style="display:none">
+    <h2>3B. Inference Study: Test Size &amp; Power Curve vs. True &beta;<sub>1</sub></h2>
+    <canvas id="powerCanvas" width="900" height="280"></canvas>
+    <div class="note" id="powerNote">Sweeps true &beta;<sub>1</sub> from 0 (Test Size) to 0.8 (Power) across sample sizes N. Dashed red line = 5% nominal size.</div>
+    <div id="powerTableWrap" style="margin-top:0.75rem"></div>
+  </div>
+
   <div class="card">
     <h2>4. Simulation Results (Grouped &amp; Labeled)</h2>
     <div class="active-badge" id="activeBadge">Active Configuration: —</div>
+
     <div class="se-bars" id="seBars" style="display:none">
       <h3>Standard Error Comparison (vs. Actual Empirical SD)</h3>
       <div class="bar-row">
@@ -170,6 +203,30 @@
       <tbody id="resultsBody"><tr><td colspan="2">Run a simulation first.</td></tr></tbody>
     </table>
   </div>
+
+  <div class="card">
+    <h2>5. Structured Explanation &amp; Citation Export (Econstellar-style)</h2>
+    <div class="explain-grid" id="explainGrid">
+      <div class="explain-box"><h4>What happened?</h4><div id="expWhat">Run a simulation first.</div></div>
+      <div class="explain-box"><h4>Why did it happen?</h4><div id="expWhy">—</div></div>
+      <div class="explain-box"><h4>What should you do?</h4><div id="expDo">—</div></div>
+    </div>
+    <div class="actions" style="margin-top:0.8rem">
+      <button id="copyApaBtn" class="btn-secondary" disabled>Copy APA Citation</button>
+      <button id="copyBibBtn" class="btn-secondary" disabled>Copy BibTeX</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>6. Code Companion: Reproduce in Stata / R / Python (FlameAnalytics-style)</h2>
+    <div class="code-tabs">
+      <button class="code-tab active" data-lang="stata">Stata</button>
+      <button class="code-tab" data-lang="r">R</button>
+      <button class="code-tab" data-lang="python">Python</button>
+      <button class="btn-secondary" id="copyCodeBtn" style="margin-left:auto">Copy Code</button>
+    </div>
+    <pre class="code-box" id="codeBox">Run a simulation to generate Stata / R / Python companion code.</pre>
+  </div>
 </main>
 
 <footer>Gideon Ofosuhene &middot; MA Economics, Ohio University &middot; C++20 / WebAssembly</footer>
@@ -178,8 +235,11 @@
 <script>
 var Module = null;
 var lastResult = null;
+var lastInputs = null;
 var lastSweep = null;
 var sweepActive = false;
+var powerActive = false;
+var currentCodeLang = 'stata';
 
 var modelEl = document.getElementById('model');
 var nEl = document.getElementById('n');
@@ -201,7 +261,9 @@ var formulaCard = document.getElementById('formulaCard');
 var modelHint = document.getElementById('modelHint');
 var diagEl = document.getElementById('diag');
 var sweepBtn = document.getElementById('sweepBtn');
+var powerBtn = document.getElementById('powerBtn');
 var convCard = document.getElementById('convCard');
+var powerCard = document.getElementById('powerCard');
 var gridWrap = document.getElementById('gridWrap');
 var activeBadge = document.getElementById('activeBadge');
 var seBars = document.getElementById('seBars');
@@ -283,17 +345,35 @@ function setSweepVisible(show) {
     sweepBtn.classList.add('active-toggle');
     sweepBtn.textContent = 'Hide Convergence Sweep (N \u2192 \u221e)';
     convCard.style.display = 'block';
-    gridWrap.classList.remove('single');
   } else {
     sweepBtn.classList.remove('active-toggle');
     sweepBtn.textContent = 'Show Convergence Sweep (N \u2192 \u221e)';
     convCard.style.display = 'none';
-    gridWrap.classList.add('single');
     lastSweep = null;
     var c = document.getElementById('convCanvas');
     var ctx = c.getContext('2d');
     ctx.clearRect(0, 0, c.width, c.height);
   }
+  updateGridLayout();
+}
+
+function setPowerVisible(show) {
+  powerActive = show;
+  powerBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+  if (show) {
+    powerBtn.classList.add('active-toggle');
+    powerBtn.textContent = 'Hide Power & Size Study';
+    powerCard.style.display = 'block';
+  } else {
+    powerBtn.classList.remove('active-toggle');
+    powerBtn.textContent = 'Show Power & Size Study';
+    powerCard.style.display = 'none';
+  }
+}
+
+function updateGridLayout() {
+  if (sweepActive) gridWrap.classList.remove('single');
+  else gridWrap.classList.add('single');
 }
 
 function updateModelUI(applyDefaults) {
@@ -332,6 +412,7 @@ createEconMC().then(function (m) {
   document.getElementById('status').textContent = 'WebAssembly ready.';
   document.getElementById('runBtn').disabled = false;
   sweepBtn.disabled = false;
+  powerBtn.disabled = false;
   parseHashAndRun();
 });
 
@@ -488,6 +569,191 @@ function drawConvergence(sweep) {
     'Green = RMSE &middot; Gold = |Bias|. As N &rarr; &infin;, RMSE shrinks toward 0 when consistent.';
 }
 
+function runPowerStudy() {
+  if (!Module) return;
+  var base = getInputs();
+  var betas = [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.8];
+  var Ns = [20, 50, 100, 300];
+  var studyReps = Math.min(base.reps, 2000);
+  var colors = ['#C0392B', '#D4A017', '#00694E', '#0B3B2C'];
+  var curves = [];
+  var sizeRow = null;
+
+  for (var ni = 0; ni < Ns.length; ni++) {
+    var pts = [];
+    for (var bi = 0; bi < betas.length; bi++) {
+      var cfg = {
+        model_id: base.model_id,
+        n: Ns[ni],
+        reps: studyReps,
+        t_periods: base.t_periods,
+        beta0: base.beta0,
+        beta1: betas[bi],
+        param1: base.param1,
+        param2: base.param2,
+        seed: base.seed
+      };
+      var r = callWasm(cfg);
+      var rej = r.rejection_rate;
+      if (base.model_id === 1) rej = r.rejection_robust;
+      pts.push({ beta: betas[bi], rej: rej });
+      if (bi === 0 && ni === Ns.length - 1) {
+        sizeRow = {
+          n: Ns[ni],
+          classic_size: r.rejection_classic,
+          robust_size: r.rejection_robust
+        };
+      }
+    }
+    curves.push({ n: Ns[ni], color: colors[ni % colors.length], pts: pts });
+  }
+
+  var c = document.getElementById('powerCanvas');
+  var ctx = c.getContext('2d');
+  var W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#FAFDFC';
+  ctx.fillRect(0, 0, W, H);
+
+  var padL = 50, padR = 25, padT = 25, padB = 40;
+  var plotW = W - padL - padR;
+  var plotH = H - padT - padB;
+
+  ctx.strokeStyle = '#B8CCC6';
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, H - padB);
+  ctx.lineTo(W - padR, H - padB);
+  ctx.stroke();
+
+  function xOf(b) { return padL + (b / 0.8) * plotW; }
+  function yOf(r) { return H - padB - r * plotH; }
+
+  // 5% nominal size line
+  ctx.strokeStyle = '#C0392B';
+  ctx.setLineDash([5, 4]);
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(padL, yOf(0.05));
+  ctx.lineTo(W - padR, yOf(0.05));
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.fillStyle = '#C0392B';
+  ctx.font = '11px system-ui';
+  ctx.fillText('5% Nominal Size', W - padR - 105, yOf(0.05) - 5);
+
+  for (var ci = 0; ci < curves.length; ci++) {
+    var cv = curves[ci];
+    ctx.strokeStyle = cv.color;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    for (var pi = 0; pi < cv.pts.length; pi++) {
+      var x = xOf(cv.pts[pi].beta);
+      var y = yOf(cv.pts[pi].rej);
+      if (pi === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+
+    for (var pi2 = 0; pi2 < cv.pts.length; pi2++) {
+      ctx.fillStyle = cv.color;
+      ctx.beginPath(); ctx.arc(xOf(cv.pts[pi2].beta), yOf(cv.pts[pi2].rej), 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillText('N=' + cv.n, W - padR - 60, padT + 14 + ci * 15);
+  }
+
+  ctx.fillStyle = '#1A2B25';
+  ctx.font = '11px system-ui';
+  for (var bi2 = 0; bi2 < betas.length; bi2++) {
+    ctx.fillText(betas[bi2].toFixed(1), xOf(betas[bi2]) - 10, H - 14);
+  }
+  ctx.fillText('Rejection Rate (Size/Power)', 8, padT + 8);
+
+  var tbl = '<table><thead><tr><th>N</th><th style="text-align:right">Classical Size under H\u2080 (\u03b2\u2081=0)</th><th style="text-align:right">Robust HC1 Size under H\u2080 (\u03b2\u2081=0)</th><th style="text-align:right">Nominal Target</th></tr></thead><tbody>';
+  tbl += '<tr><td>' + sizeRow.n + '</td><td class="val">' + (sizeRow.classic_size * 100).toFixed(2) + '%</td><td class="val">' + (sizeRow.robust_size * 100).toFixed(2) + '%</td><td class="val">5.00%</td></tr>';
+  tbl += '</tbody></table>';
+  document.getElementById('powerTableWrap').innerHTML = tbl;
+  document.getElementById('powerNote').innerHTML =
+    'Power Curves across N (reps = ' + studyReps + '). At True \u03b2\u2081 = 0, the rejection rate is the Test Size (should be ~5%).';
+}
+
+function generateCode(inp) {
+  var m = inp.model_id;
+  if (currentCodeLang === 'stata') {
+    if (m === 0 || m === 1) return 'reg y x\nreg y x, robust\n* Manual HC1:\nreg y x\npredict ehat, resid\n* Compare Classical SE vs HC1 Robust SE';
+    if (m === 6) return '* Short (omitting x2) vs Long (including x2)\nreg y x1\nreg y x1 x2';
+    if (m === 2) return '* Endogenous x, instrument z\nreg y x\nivregress 2sls y (x = z)\nestat first';
+    if (m === 3) return '* Panel FE vs Pooled OLS\nxtset id t\nreg y x\nxtreg y x, fe vce(cluster id)';
+    return '* Binary choice (Logit / Probit)\nlogit y x, vce(robust)\nmargins, dydx(x)\nprobit y x, vce(robust)\nmargins, dydx(x)';
+  }
+  if (currentCodeLang === 'r') {
+    if (m === 0 || m === 1) return 'library(sandwich)\nlibrary(lmtest)\nmodel <- lm(y ~ x, data = df)\ncoeftest(model) # Classical SE\ncoeftest(model, vcov = vcovHC(model, type = "HC1")) # Robust HC1 SE';
+    if (m === 6) return '# Short vs Long regression\nshort_fit <- lm(y ~ x1, data = df)\nlong_fit  <- lm(y ~ x1 + x2, data = df)\nsummary(short_fit)\nsummary(long_fit)';
+    if (m === 2) return 'library(ivreg)\nmodel_ols <- lm(y ~ x, data = df)\nmodel_iv  <- ivreg(y ~ x | z, data = df)\nsummary(model_ols, diagnostics = TRUE)\nsummary(model_iv,  diagnostics = TRUE)';
+    if (m === 3) return 'library(plm)\npooled <- plm(y ~ x, data = df, model = "pooling", index = c("id", "t"))\nfe     <- plm(y ~ x, data = df, model = "within",  index = c("id", "t"))\nsummary(pooled)\nsummary(fe)';
+    return 'logit_fit  <- glm(y ~ x, data = df, family = binomial(link = "logit"))\nprobit_fit <- glm(y ~ x, data = df, family = binomial(link = "probit"))\nlibrary(margins)\nsummary(margins(logit_fit))\nsummary(margins(probit_fit))';
+  }
+  if (m === 0 || m === 1) return 'import statsmodels.api as sm\nX = sm.add_constant(df["x"])\nres = sm.OLS(df["y"], X).fit()\nprint(res.summary())\nprint(res.get_robustcov_results(cov_type="HC1").summary())';
+  if (m === 6) return 'import statsmodels.formula.api as smf\nshort_fit = smf.ols("y ~ x1", data=df).fit()\nlong_fit  = smf.ols("y ~ x1 + x2", data=df).fit()\nprint(short_fit.summary())\nprint(long_fit.summary())';
+  if (m === 2) return 'from linearmodels.iv import IV2SLS\nols = smf.ols("y ~ 1 + x", data=df).fit()\niv  = IV2SLS.from_formula("y ~ 1 + [x ~ z]", df).fit()\nprint(ols.summary())\nprint(iv.summary)';
+  if (m === 3) return 'from linearmodels.panel import PanelOLS\npdf = df.set_index(["id", "t"])\nfe  = PanelOLS.from_formula("y ~ 1 + x + EntityEffects", data=pdf).fit(cov_type="clustered", cluster_entity=True)\nprint(fe.summary)';
+  return 'import statsmodels.api as sm\nX = sm.add_constant(df["x"])\nlogit  = sm.Logit(df["y"], X).fit(disp=False)\nprobit = sm.Probit(df["y"], X).fit(disp=False)\nprint(logit.summary())\nprint(probit.summary())\nprint("AME (logit):", (logit.params["x"] * logit.predict(X) * (1 - logit.predict(X))).mean())';
+}
+
+function updateCodeCompanion(inp) {
+  document.getElementById('codeBox').textContent = generateCode(inp);
+}
+
+function updateExplanationAndCitation(inp, res) {
+  var what = '', why = '', todo = '';
+  var m = res.model_id;
+
+  if (m === 0) {
+    what = 'OLS is unbiased (Bias = ' + res.bias_b1.toExponential(2) + ') and Classical 95% coverage = ' + (res.coverage_classic * 100).toFixed(1) + '%. Empirical SD (' + res.sd_b1.toFixed(4) + ') matches Classical SE (' + res.mean_se_classic.toFixed(4) + ').';
+    why = 'Zero conditional mean E[\u03b5|x]=0 and homoskedasticity Var(\u03b5|x)=1 make textbook OLS formulas exact.';
+    todo = 'Use this as the benchmark. As N increases, RMSE \u2248 1/\u221aN shrinks to 0 while Bias stays near 0.';
+  } else if (m === 1) {
+    what = 'Empirical SD = ' + res.sd_b1.toFixed(4) + ', Classical SE = ' + res.mean_se_classic.toFixed(4) + ', Robust HC1 SE = ' + res.mean_se_robust.toFixed(4) + '. Classical coverage = ' + (res.coverage_classic * 100).toFixed(1) + '% vs HC1 coverage = ' + (res.coverage_robust * 100).toFixed(1) + '%.';
+    why = 'Heteroskedasticity (\u03b3=' + inp.param1.toFixed(2) + ') increases variance with x\u00b2. Classical SE pools residuals and underestimates true sampling variance; HC1 sandwiches each squared residual.';
+    todo = 'Keep OLS coefficients, but ALWAYS report HC1 robust SEs for inference (confidence intervals and t-tests).';
+  } else if (m === 6) {
+    what = 'Short regression bias = ' + res.short_bias.toFixed(3) + ' vs Theoretical OVB (\u03b2\u2082\u03c1) = ' + res.theoretical_ovb.toFixed(3) + '. Long regression bias = ' + res.long_bias.toFixed(3) + '.';
+    why = 'Omitting x\u2082 when it affects y (\u03b2\u2082=' + inp.param2.toFixed(2) + ') and correlates with x\u2081 (\u03c1=' + inp.param1.toFixed(2) + ') shifts E[\u03b2\u0302\u2081] by \u03b2\u2082\u03c1.';
+    todo = 'Include x\u2082 in the regression, or use panel FE / IV if x\u2082 is unobserved. Increasing N will NOT remove OVB.';
+  } else if (m === 2) {
+    what = 'OLS bias = ' + res.ols_bias.toFixed(3) + '; IV/2SLS bias = ' + res.iv_bias.toFixed(3) + '; First-stage F = ' + res.mean_first_stage_F.toFixed(1) + '.';
+    why = 'Endogeneity (Corr(u,v)=\u03c1=' + inp.param1.toFixed(2) + ') biases OLS. IV uses z; when \u03c0\u2081 is large (F > 10), IV removes asymptotic bias. Weak instruments distort finite-sample IV.';
+    todo = res.mean_first_stage_F < 10 ? 'Strengthen the instrument (increase \u03c0\u2081) or use weak-IV-robust inference (Anderson-Rubin).' : 'Report first-stage F and IV/2SLS estimates; check overidentification if multiple instruments exist.';
+  } else if (m === 3) {
+    what = 'Pooled OLS bias = ' + res.pooled_bias.toFixed(3) + '; Fixed Effects (Within) bias = ' + res.fe_bias.toFixed(3) + '.';
+    why = 'Unobserved entity effects c_i correlate with x_it (\u03c1_FE=' + inp.param1.toFixed(2) + '). Pooled OLS suffers omitted variable bias; FE demeans by entity to remove c_i.';
+    todo = 'Use Fixed Effects (within estimator) with clustered SEs by entity. If \u03c1_FE=0, Random Effects is more efficient.';
+  } else {
+    var name = (m === 5) ? 'Probit' : 'Logit';
+    what = name + ' convergence = ' + (res.convergence_rate * 100).toFixed(1) + '%, Bias = ' + res.bias_b1.toFixed(3) + ', True AME = ' + res.ame_true.toFixed(4) + ', Est AME = ' + res.ame_est.toFixed(4) + '.';
+    why = 'Binary MLE is nonlinear; rare defaults (\u03b2\u2080=' + inp.beta0.toFixed(2) + ') reduce information and can cause separation or finite-sample bias in coefficients.';
+    todo = 'Report Average Marginal Effects (AME) rather than raw logit/probit coefficients; watch convergence in rare-event samples.';
+  }
+
+  document.getElementById('expWhat').textContent = what;
+  document.getElementById('expWhy').textContent = why;
+  document.getElementById('expDo').textContent = todo;
+
+  var names = ['OLS Homoskedastic', 'Heteroskedasticity + HC1', 'IV/2SLS', 'Panel FE vs Pooled', 'Logit MLE', 'Probit MLE', 'Omitted Variable Bias'];
+  var modelName = names[m] || ('Model ' + m);
+  var apa = 'Ofosuhene, G. (2026). Econ-MC Lab: ' + modelName + ' simulation (N=' + inp.n + ', R=' + inp.reps + ', beta1=' + inp.beta1 + ', seed=' + inp.seed + '). Ohio University. ' + location.href;
+  var bib = '@misc{ofosuhene2026econmc,\n  author = {Ofosuhene, Gideon},\n  title = {Econ-MC Lab: ' + modelName + ' Monte Carlo Simulation},\n  year = {2026},\n  institution = {Ohio University},\n  note = {N=' + inp.n + ', R=' + inp.reps + ', beta1=' + inp.beta1 + ', seed=' + inp.seed + '}\n}';
+  document.getElementById('copyApaBtn').onclick = function () {
+    if (navigator.clipboard) navigator.clipboard.writeText(apa);
+    alert('APA citation copied:\n\n' + apa);
+  };
+  document.getElementById('copyBibBtn').onclick = function () {
+    if (navigator.clipboard) navigator.clipboard.writeText(bib);
+    alert('BibTeX citation copied:\n\n' + bib);
+  };
+}
+
 function updateSEBars(res, inp) {
   if (res.model_id !== 0 && res.model_id !== 1) {
     seBars.style.display = 'none';
@@ -642,7 +908,7 @@ function renderResults(res, inp) {
   } else if (res.model_id === 6) {
     section('A. Short (Omitting x\u2082) vs Long (Full Model)');
     add('True \u03b2<sub>1</sub>', res.beta1_true.toFixed(4));
-    add('Short Regression Mean', res.short_mean.toFixed(6), 'Omits x\u2082 -> biased');
+    add('Short Regression Mean', res.short_mean.toFixed(6), 'Omits x\u2082 -> biased when \u03b2\u2082\u03c1 \u2260 0');
     add('Short Regression Bias', res.short_bias.toExponential(3));
     add('Short Regression RMSE', res.short_rmse.toFixed(6));
     add('Long Regression Mean', res.long_mean.toFixed(6), 'Includes x\u2082 -> unbiased');
@@ -655,6 +921,10 @@ function renderResults(res, inp) {
 
   document.getElementById('resultsBody').innerHTML = rows.join('');
   updateSEBars(res, inp);
+  updateExplanationAndCitation(inp, res);
+  updateCodeCompanion(inp);
+  document.getElementById('copyApaBtn').disabled = false;
+  document.getElementById('copyBibBtn').disabled = false;
 }
 
 function updateHash(inp) {
@@ -695,27 +965,16 @@ function runSimulation() {
   var inp = getInputs();
   var res = callWasm(inp);
   lastResult = res;
+  lastInputs = inp;
   renderResults(res, inp);
   drawHistogram(res);
   showDiag(inp, res);
   updateHash(inp);
-  document.getElementById('csvBtn').disabled = false; document.getElementById('shareBtn').disabled = false;
+  document.getElementById('csvBtn').disabled = false;
+  document.getElementById('shareBtn').disabled = false;
 }
 
 document.getElementById('runBtn').addEventListener('click', runSimulation);
-document.getElementById('shareBtn').addEventListener('click', function () {
-  var url = location.href;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(function () {
-      var b = document.getElementById('shareBtn');
-      var old = b.textContent;
-      b.textContent = 'Copied!';
-      setTimeout(function () { b.textContent = old; }, 1500);
-    });
-  } else {
-    prompt('Copy this shareable link:', url);
-  }
-});
 
 sweepBtn.addEventListener('click', function () {
   if (!Module) return;
@@ -748,12 +1007,56 @@ sweepBtn.addEventListener('click', function () {
 
   var res = callWasm(base);
   lastResult = res;
+  lastInputs = base;
   renderResults(res, base);
   drawHistogram(res);
   showDiag(base, res);
   updateHash(base);
-  document.getElementById('csvBtn').disabled = false; document.getElementById('shareBtn').disabled = false;
+  document.getElementById('csvBtn').disabled = false;
+  document.getElementById('shareBtn').disabled = false;
 });
+
+powerBtn.addEventListener('click', function () {
+  if (!Module) return;
+  if (powerActive) {
+    setPowerVisible(false);
+    return;
+  }
+  setPowerVisible(true);
+  runPowerStudy();
+});
+
+document.getElementById('shareBtn').addEventListener('click', function () {
+  var url = location.href;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(function () {
+      var b = document.getElementById('shareBtn');
+      var old = b.textContent;
+      b.textContent = 'Copied!';
+      setTimeout(function () { b.textContent = old; }, 1500);
+    });
+  } else {
+    prompt('Copy this shareable link:', url);
+  }
+});
+
+document.getElementById('copyCodeBtn').addEventListener('click', function () {
+  var text = document.getElementById('codeBox').textContent;
+  if (navigator.clipboard) navigator.clipboard.writeText(text);
+  var b = document.getElementById('copyCodeBtn');
+  b.textContent = 'Copied!';
+  setTimeout(function () { b.textContent = 'Copy Code'; }, 1200);
+});
+
+var codeTabs = document.querySelectorAll('.code-tab');
+for (var ct = 0; ct < codeTabs.length; ct++) {
+  codeTabs[ct].addEventListener('click', function (e) {
+    for (var j = 0; j < codeTabs.length; j++) codeTabs[j].classList.remove('active');
+    e.target.classList.add('active');
+    currentCodeLang = e.target.getAttribute('data-lang');
+    if (lastInputs) updateCodeCompanion(lastInputs);
+  });
+}
 
 document.getElementById('csvBtn').addEventListener('click', function () {
   if (!lastResult) return;
@@ -792,7 +1095,7 @@ var PRESETS = {
   logit: { m: 4, n: 200, reps: 2000,  b0: -2.5, b1: 1.0, p1: 0,    p2: 0,    t: 5, s: 42 }
 };
 
-var presetBtns = document.querySelectorAll('.preset-btn');
+var presetBtns = document.querySelectorAll('.preset-btn[data-preset]');
 for (var i = 0; i < presetBtns.length; i++) {
   presetBtns[i].addEventListener('click', function (e) {
     var key = e.target.getAttribute('data-preset');
@@ -811,6 +1114,65 @@ for (var i = 0; i < presetBtns.length; i++) {
     seedEl.value = p.s;
     runSimulation();
   });
+}
+
+// Guided Lab Mode
+var GUIDED_STEPS = [
+  { key: 'ols', title: 'Step 1/6: OLS & Asymptotics', prompt: 'Run the OLS preset and check Classical 95% CI coverage and Empirical SD vs Classical SE.', q: 'In homoskedastic OLS, should Classical SE match Empirical SD?', a: 'Yes! Both should be close, and 95% CI coverage should be ~95%.' },
+  { key: 'het', title: 'Step 2/6: Heteroskedasticity + HC1', prompt: 'Run Heteroskedasticity (gamma=4) and compare Classical SE (red) vs Robust HC1 SE (green) against Empirical SD.', q: 'Which SE stays valid under heteroskedasticity?', a: 'Robust HC1 SE matches Empirical SD and restores ~95% coverage.' },
+  { key: 'ovb', title: 'Step 3/6: Omitted Variable Bias', prompt: 'Run OVB with rho=0.6, beta2=0.8 and click Show Convergence Sweep (N -> infinity).', q: 'Does the short-regression bias disappear as N -> 1000?', a: 'No! Bias stays near +0.48 (= beta2*rho); consistency fails without x2.' },
+  { key: 'ivweak', title: 'Step 4/6: IV / 2SLS', prompt: 'Run Weak vs Strong IV and check OLS bias vs IV bias and First-stage F.', q: 'What happens when First-stage F < 10?', a: 'Weak instrument: IV finite-sample bias and coverage deteriorate.' },
+  { key: 'panel', title: 'Step 5/6: Panel FE vs Pooled', prompt: 'Run Panel FE vs Pooled with rho_FE=0.8.', q: 'Which estimator removes the correlated entity effect c_i?', a: 'Fixed Effects (Within) demean by entity and is unbiased.' },
+  { key: 'logit', title: 'Step 6/6: Rare Credit Default (Logit)', prompt: 'Run Rare Credit Default (beta0=-2.5) and inspect convergence and AME bias.', q: 'Should we interpret raw logit coefficients directly?', a: 'Better to report Average Marginal Effects (AME); rare defaults can slow convergence.' }
+];
+var guidedIndex = -1;
+
+function applyPresetKey(key) {
+  var p = PRESETS[key];
+  if (!p) return;
+  setSweepVisible(false);
+  modelEl.value = String(p.m);
+  updateModelUI(false);
+  nEl.value = p.n;
+  repsEl.value = p.reps;
+  beta0El.value = p.b0;
+  beta1El.value = p.b1;
+  p1El.value = p.p1;
+  p2El.value = p.p2;
+  tEl.value = p.t;
+  seedEl.value = p.s;
+  runSimulation();
+}
+
+document.getElementById('guidedBtn').addEventListener('click', function () {
+  guidedIndex = 0;
+  showGuidedStep();
+});
+
+document.getElementById('guidedRevealBtn').addEventListener('click', function () {
+  document.getElementById('guidedAnswer').style.display = 'inline';
+  document.getElementById('guidedNextBtn').style.display = 'inline-block';
+});
+
+document.getElementById('guidedNextBtn').addEventListener('click', function () {
+  guidedIndex++;
+  if (guidedIndex >= GUIDED_STEPS.length) {
+    guidedIndex = 0;
+  }
+  showGuidedStep();
+});
+
+function showGuidedStep() {
+  var st = GUIDED_STEPS[guidedIndex];
+  document.getElementById('guidedBox').style.display = 'block';
+  document.getElementById('guidedTitle').textContent = st.title;
+  document.getElementById('guidedPrompt').textContent = st.prompt;
+  document.getElementById('guidedQuestion').textContent = st.q;
+  document.getElementById('guidedAnswer').textContent = st.a;
+  document.getElementById('guidedAnswer').style.display = 'none';
+  document.getElementById('guidedNextBtn').style.display = 'none';
+  document.getElementById('guidedBtn').textContent = 'Guided Lab (Step ' + (guidedIndex + 1) + '/6)';
+  applyPresetKey(st.key);
 }
 </script>
 </body>
