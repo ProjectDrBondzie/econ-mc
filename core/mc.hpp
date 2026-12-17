@@ -12,6 +12,7 @@ struct MCConfig {
     double beta1 = 0.5;
     double param1 = 0.0; // HET:gamma | IV:rho | PANEL:rho_FE | OVB:rho | AR1:rho_ar | DID:delta
     double param2 = 0.0; // IV:pi1 | OVB:beta2 | AR1:hac_lag(0=auto) | DID:gamma_diff
+    int bootstrap_B = 0; // 0=off, e.g. 200 for pairwise bootstrap SE in OLS/HET
     uint64_t seed = 42;
 };
 
@@ -36,6 +37,12 @@ struct MCResult {
     double coverage_robust = 0.0;
     double rejection_classic = 0.0;
     double rejection_robust = 0.0;
+
+    double mean_se_boot = 0.0;
+    double coverage_boot = 0.0;
+    double rejection_boot = 0.0;
+    int bootstrap_B_used = 0;
+
     int hac_lag_used = 0;
 
     double ols_mean = 0.0;

@@ -145,6 +145,8 @@ MCResult run_simulation(const MCConfig& cfg) {
     if (c.n < 2) c.n = 2;
     if (c.reps < 1) c.reps = 1;
     if (c.t_periods < 2) c.t_periods = 2;
+    if (c.bootstrap_B < 0) c.bootstrap_B = 0;
+    if (c.bootstrap_B > 300) c.bootstrap_B = 300;
 
     std::mt19937_64 rng(c.seed);
     std::normal_distribution<double> norm(0.0, 1.0);
@@ -160,11 +162,14 @@ MCResult run_simulation(const MCConfig& cfg) {
 
     // 0 = OLS, 1 = HET
     if (c.model_id == 0 || c.model_id == 1) {
-        double gamma = (c.model_id == 1) ? c.param1 : 0.0;
+        double gamma = (c.model_id == 1) ? std::max(0.0, c.param1) : 0.0;
         std::vector<double> b1s; b1s.reserve(c.reps);
         double sum_cls_se = 0.0, cov_cls = 0.0, rej_cls = 0.0;
         double sum_rob_se = 0.0, cov_rob = 0.0, rej_rob = 0.0;
-        int valid = 0;
+        double sum_boot_se = 0.0, cov_boot = 0.0, rej_boot = 0.0;
+        int valid = 0, boot_valid = 0;
+        int B = (c.bootstrap_B > 0 && c.n >= 4) ? c.bootstrap_B : 0;
+        std::uniform_int_distribution<int> idx_dist(0, c.n - 1);
 
         for (int r = 0; r < c.reps; ++r) {
             std::vector<double> xs(c.n), ys(c.n);
@@ -202,6 +207,39 @@ MCResult run_simulation(const MCConfig& cfg) {
             if (std::abs(b1 - c.beta1) <= 1.96 * se_rob) cov_rob += 1.0;
             if (std::abs(b1) > 1.96 * se_rob) rej_rob += 1.0;
             valid++;
+
+            if (B > 0) {
+                std::vector<double> boot_b1s;
+                boot_b1s.reserve(B);
+                for (int b = 0; b < B; ++b) {
+                    double bsx = 0.0, bsy = 0.0;
+                    int cnt = 0;
+                    for (int k = 0; k < c.n; ++k) {
+                        int idx = idx_dist(rng);
+                        bsx += xs[idx]; bsy += ys[idx]; cnt++;
+                    }
+                    double bmx = bsx / cnt, bmy = bsy / cnt;
+                    double bsxx = 0.0, bsxy = 0.0;
+                    for (int k = 0; k < c.n; ++k) {
+                        int idx = idx_dist(rng);
+                        double dx = xs[idx] - bmx;
+                        bsxx += dx * dx; bsxy += dx * (ys[idx] - bmy);
+                    }
+                    if (bsxx > 1e-12) boot_b1s.push_back(bsxy / bsxx);
+                }
+                if (boot_b1s.size() >= 2) {
+                    double bm = 0.0;
+                    for (double v : boot_b1s) bm += v;
+                    bm /= boot_b1s.size();
+                    double bss = 0.0;
+                    for (double v : boot_b1s) { double d = v - bm; bss += d * d; }
+                    double se_boot = std::sqrt(bss / (boot_b1s.size() - 1));
+                    sum_boot_se += se_boot;
+                    if (std::abs(b1 - c.beta1) <= 1.96 * se_boot) cov_boot += 1.0;
+                    if (std::abs(b1) > 1.96 * se_boot) rej_boot += 1.0;
+                    boot_valid++;
+                }
+            }
         }
         summarize_vec(b1s, c.beta1, res.mean_b1, res.bias_b1, res.sd_b1, res.rmse_b1);
         fill_histogram(b1s, res);
@@ -215,6 +253,12 @@ MCResult run_simulation(const MCConfig& cfg) {
             res.coverage = (c.model_id == 0) ? res.coverage_classic : res.coverage_robust;
             res.rejection_rate = (c.model_id == 0) ? res.rejection_classic : res.rejection_robust;
             res.mc_se_bias = res.sd_b1 / std::sqrt(static_cast<double>(valid));
+        }
+        if (boot_valid > 0) {
+            res.mean_se_boot = sum_boot_se / boot_valid;
+            res.coverage_boot = cov_boot / boot_valid;
+            res.rejection_boot = rej_boot / boot_valid;
+            res.bootstrap_B_used = B;
         }
         return res;
     }
@@ -614,7 +658,7 @@ MCResult run_simulation(const MCConfig& cfg) {
         return res;
     }
 
-    // 8 = Difference-in-Differences (Naive Post vs DiD)
+    // 8 = Difference-in-Differences
     if (c.model_id == 8) {
         double delta = c.param1;
         double gamma_diff = c.param2;
@@ -648,10 +692,8 @@ MCResult run_simulation(const MCConfig& cfg) {
                     dy_C.push_back(post - pre);
                 }
             }
-            double mean_post_T = sum_post_T / N_T;
-            double mean_post_C = sum_post_C / N_C;
-            double naive = mean_post_T - mean_post_C;
-            double did = (sum_post_T / N_T - sum_pre_T / N_T) - (sum_post_C / N_C - sum_pre_C / N_C);
+            double naive = (sum_post_T / N_T) - (sum_post_C / N_C);
+            double did = ((sum_post_T / N_T - sum_pre_T / N_T) - (sum_post_C / N_C - sum_pre_C / N_C));
             naive_vals.push_back(naive); did_vals.push_back(did);
 
             double mean_dy_T = 0.0, mean_dy_C = 0.0;

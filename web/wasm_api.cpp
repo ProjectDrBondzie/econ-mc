@@ -12,13 +12,15 @@ static double finite_or_zero(double v) { return std::isfinite(v) ? v : 0.0; }
 EMSCRIPTEN_KEEPALIVE
 const char* run_simulation_json(
     int model_id, int n, int reps, int t_periods,
-    double beta0, double beta1, double param1, double param2, double seed
+    double beta0, double beta1, double param1, double param2,
+    double seed, int bootstrap_B
 ) {
     MCConfig cfg;
     cfg.model_id = model_id;
     cfg.n = n; cfg.reps = reps; cfg.t_periods = t_periods;
     cfg.beta0 = beta0; cfg.beta1 = beta1;
     cfg.param1 = param1; cfg.param2 = param2;
+    cfg.bootstrap_B = bootstrap_B;
     cfg.seed = static_cast<uint64_t>(seed);
 
     MCResult res = run_simulation(cfg);
@@ -45,6 +47,10 @@ const char* run_simulation_json(
         << ",\"coverage_robust\":" << f(res.coverage_robust)
         << ",\"rejection_classic\":" << f(res.rejection_classic)
         << ",\"rejection_robust\":" << f(res.rejection_robust)
+        << ",\"mean_se_boot\":" << f(res.mean_se_boot)
+        << ",\"coverage_boot\":" << f(res.coverage_boot)
+        << ",\"rejection_boot\":" << f(res.rejection_boot)
+        << ",\"bootstrap_B_used\":" << res.bootstrap_B_used
         << ",\"hac_lag_used\":" << res.hac_lag_used
         << ",\"ols_mean\":" << f(res.ols_mean)
         << ",\"ols_bias\":" << f(res.ols_bias)
@@ -107,7 +113,7 @@ const char* run_simulation_json(
 
 EMSCRIPTEN_KEEPALIVE
 const char* run_ols_mc_json(int n, int reps, double beta0, double beta1, double seed) {
-    return run_simulation_json(0, n, reps, 1, beta0, beta1, 0.0, 0.0, seed);
+    return run_simulation_json(0, n, reps, 1, beta0, beta1, 0.0, 0.0, seed, 0);
 }
 
 }

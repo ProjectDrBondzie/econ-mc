@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#0B3B2C">
 <style>
   :root { --ou-green:#00694E; --ou-dark-green:#0B3B2C; --ou-light:#F4F7F6; --ou-white:#FFF; --ou-border:#D7E3DF; --ou-gold:#D4A017; }
-  * { box-sizing: border-box; }
+  * { box-sizing:border-box; }
   body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--ou-light); color:#1A2B25; }
   .ou-topbar { height:6px; background:linear-gradient(90deg,var(--ou-green),var(--ou-dark-green)); }
   header { background:var(--ou-dark-green); color:var(--ou-white); padding:1.2rem 1rem; text-align:center; border-bottom:4px solid var(--ou-green); }
@@ -24,11 +24,12 @@
   .presets { display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem; }
   .preset-btn { padding:0.45rem 0.75rem; font-size:0.82rem; font-weight:600; border-radius:999px; cursor:pointer; border:1px solid var(--ou-green); background:#E8F2EF; color:var(--ou-dark-green); }
   .preset-btn:hover { background:var(--ou-green); color:#fff; }
-  .form { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:0.85rem; margin-bottom:1rem; }
+  .form { display:grid; grid-template-columns:repeat(auto-fit,minmax(165px,1fr)); gap:0.85rem; margin-bottom:1rem; align-items:end; }
   label { display:flex; flex-direction:column; font-size:0.86rem; font-weight:600; color:var(--ou-dark-green); gap:0.3rem; }
   input, select { padding:0.5rem; font-size:0.95rem; border:1px solid #B8CCC6; border-radius:6px; background:#fff; }
   input:focus, select:focus { outline:2px solid var(--ou-green); border-color:var(--ou-green); }
-  .actions { display:flex; flex-wrap:wrap; gap:0.6rem; align-items:center; }
+  .check-label { flex-direction:row; align-items:center; gap:0.45rem; padding-bottom:0.45rem; cursor:pointer; }
+  .actions { display:flex; flex-wrap:wrap; gap:0.55rem; align-items:center; }
   button { padding:0.6rem 1.05rem; font-size:0.93rem; font-weight:600; border-radius:6px; cursor:pointer; border:2px solid var(--ou-green); }
   button:disabled { opacity:0.45; cursor:not-allowed; }
   .btn-primary { background:var(--ou-green); color:#fff; }
@@ -59,6 +60,15 @@
   .diag.ok { background:#E8F6EF; color:#0B4F38; border-left:5px solid #1E8E5A; }
   .diag.warn { background:#FFF6E0; color:#6B4E00; border-left:5px solid var(--ou-gold); }
   .diag.bad { background:#FDECEC; color:#7A1F1F; border-left:5px solid #C0392B; }
+  .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:0.85rem; margin-bottom:1rem; }
+  .kpi-card { background:#F8FBFA; border:1px solid var(--ou-border); border-left:5px solid var(--ou-green); border-radius:8px; padding:0.75rem 0.9rem; }
+  .kpi-title { font-size:0.78rem; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:#4E665E; }
+  .kpi-value { font-size:1.3rem; font-weight:800; color:var(--ou-dark-green); margin:0.2rem 0; font-variant-numeric:tabular-nums; }
+  .kpi-sub { font-size:0.8rem; color:#3E5A50; line-height:1.35; }
+  .kpi-badge { display:inline-block; margin-top:0.3rem; padding:0.15rem 0.5rem; border-radius:999px; font-size:0.74rem; font-weight:700; }
+  .kpi-badge.ok { background:#E1F5EA; color:#0B5D3B; }
+  .kpi-badge.warn { background:#FFF3D6; color:#7A5800; }
+  .kpi-badge.bad { background:#FDE6E6; color:#7A1F1F; }
   .se-bars { margin:0.75rem 0 1rem; padding:0.75rem; background:#F8FBFA; border:1px solid var(--ou-border); border-radius:8px; }
   .se-bars h3 { margin:0 0 0.5rem; font-size:0.95rem; color:var(--ou-dark-green); }
   .bar-row { display:grid; grid-template-columns:230px 1fr 90px; align-items:center; gap:0.5rem; margin:0.35rem 0; font-size:0.86rem; }
@@ -66,6 +76,7 @@
   .bar-fill-emp { background:#0B3B2C; height:100%; }
   .bar-fill-cls { background:#C0392B; height:100%; }
   .bar-fill-rob { background:#00694E; height:100%; }
+  .bar-fill-boot { background:#3B2C5E; height:100%; }
   .bar-val { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
   .code-tabs { display:flex; gap:0.5rem; margin-bottom:0.5rem; flex-wrap:wrap; align-items:center; }
   .code-tab { padding:0.35rem 0.75rem; font-size:0.84rem; font-weight:600; border-radius:6px; cursor:pointer; border:1px solid var(--ou-green); background:#E8F2EF; color:var(--ou-dark-green); }
@@ -77,59 +88,17 @@
   .guided-box { background:#F0F7F4; border:1px dashed var(--ou-green); border-radius:8px; padding:0.8rem 1rem; margin-bottom:1rem; }
   .guided-box h3 { margin:0 0 0.3rem; font-size:0.98rem; color:var(--ou-dark-green); }
   .checkpoint { margin-top:0.5rem; padding:0.5rem 0.75rem; background:#fff; border:1px solid var(--ou-border); border-radius:6px; font-size:0.86rem; }
+  .pins-table td, .pins-table th { font-size:0.82rem; padding:0.4rem 0.55rem; }
+  .refs-end-wrap { margin-top:2rem; text-align:center; }
+  .refs-toggle-btn { display:inline-flex; align-items:center; gap:0.55rem; padding:0.75rem 1.4rem; font-size:0.96rem; font-weight:700; color:var(--ou-dark-green); background:#fff; border:2px solid var(--ou-green); border-radius:999px; box-shadow:0 4px 14px rgba(11,59,44,0.08); cursor:pointer; }
+  .refs-toggle-btn:hover { background:var(--ou-green); color:#fff; }
+  .refs-toggle-btn[aria-expanded="true"] { background:var(--ou-dark-green); color:#fff; border-color:var(--ou-dark-green); }
+  .refs-arrow { font-size:0.85rem; transition:transform 0.2s ease; }
+  .refs-toggle-btn[aria-expanded="true"] .refs-arrow { transform:rotate(180deg); }
+  #referencesCard { text-align:left; margin-top:1rem; border-top:5px solid var(--ou-dark-green); background:#FAFDFC; }
+  .ref-item { font-size:0.9rem; line-height:1.65; padding-left:1.6rem; text-indent:-1.6rem; margin:0 0 0.65rem 0; color:#1A2B25; }
+  .software-cite { margin-top:1rem; padding:0.75rem 0.95rem; background:#E8F2EF; border-left:4px solid var(--ou-green); border-radius:6px; font-size:0.88rem; line-height:1.55; color:var(--ou-dark-green); }
   footer { text-align:center; font-size:0.85rem; color:#4E665E; padding:1rem; border-top:3px solid var(--ou-green); background:#fff; }
-  .refs-end-wrap { margin-top: 2rem; text-align: center; }
-  .refs-toggle-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    padding: 0.75rem 1.4rem;
-    font-size: 0.96rem;
-    font-weight: 700;
-    color: var(--ou-dark-green);
-    background: var(--ou-white);
-    border: 2px solid var(--ou-green);
-    border-radius: 999px;
-    box-shadow: 0 4px 14px rgba(11,59,44,0.08);
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .refs-toggle-btn:hover {
-    background: var(--ou-green);
-    color: #fff;
-  }
-  .refs-toggle-btn[aria-expanded="true"] {
-    background: var(--ou-dark-green);
-    color: #fff;
-    border-color: var(--ou-dark-green);
-  }
-  .refs-arrow { font-size: 0.85rem; transition: transform 0.2s ease; }
-  .refs-toggle-btn[aria-expanded="true"] .refs-arrow { transform: rotate(180deg); }
-  #referencesCard {
-    text-align: left;
-    margin-top: 1rem;
-    border-top: 5px solid var(--ou-dark-green);
-    background: #FAFDFC;
-  }
-  .refs-list { margin: 0; }
-  .ref-item {
-    font-size: 0.9rem;
-    line-height: 1.65;
-    padding-left: 1.6rem;
-    text-indent: -1.6rem;
-    margin: 0 0 0.65rem 0;
-    color: #1A2B25;
-  }
-  .software-cite {
-    margin-top: 1rem;
-    padding: 0.75rem 0.95rem;
-    background: #E8F2EF;
-    border-left: 4px solid var(--ou-green);
-    border-radius: 6px;
-    font-size: 0.88rem;
-    line-height: 1.55;
-    color: var(--ou-dark-green);
-  }
 </style>
 </head>
 <body>
@@ -137,7 +106,7 @@
 <header>
   <div class="logo-wrap"><img src="ohio-logo.jpg" alt="Ohio University Logo"></div>
   <h1>Econometric Monte Carlo Lab</h1>
-  <p>OLS &middot; HET/HC1 &middot; OVB &middot; IV/2SLS &middot; Panel FE/RE &middot; Logit/Probit &middot; AR(1) HAC &middot; DiD &middot; Real Data</p>
+  <p>OLS &middot; HET/HC1 &middot; OVB &middot; IV/2SLS &middot; Panel FE/RE &middot; Logit/Probit &middot; AR(1) HAC &middot; DiD &middot; Bootstrap &middot; Real Data</p>
 </header>
 
 <main>
@@ -187,14 +156,14 @@
       <label><span id="nLabel">N (sample size)</span><input id="n" type="number" value="50" min="2" step="1"></label>
       <label>Replications (R)<input id="reps" type="number" value="10000" min="1" step="1"></label>
       <label><span id="beta0Label">True &beta;<sub>0</sub> (intercept)</span><input id="beta0" type="number" value="1.0" step="0.1"></label>
-      <label>True &beta;<sub>1</sub> (slope)</label>
-    </div>
-    <div class="form">
       <label>True &beta;<sub>1</sub> (slope)<input id="beta1" type="number" value="0.5" step="0.1"></label>
       <label>Seed<input id="seed" type="number" value="42" step="1"></label>
       <label id="wrapP1" style="display:none"><span id="p1Label"></span><input id="p1" type="number" value="0.0" step="0.1"></label>
       <label id="wrapP2" style="display:none"><span id="p2Label"></span><input id="p2" type="number" value="0.0" step="0.1"></label>
       <label id="wrapT" style="display:none">T (Panel periods)<input id="tperiods" type="number" value="5" min="2" step="1"></label>
+      <label class="check-label" title="OLS/HET only: pairwise bootstrap SE (B=200)">
+        <input id="useBoot" type="checkbox"> Bootstrap SE (B=200)
+      </label>
     </div>
 
     <div class="actions">
@@ -203,11 +172,40 @@
       <button id="powerBtn" class="btn-purple" disabled aria-pressed="false">Show Power &amp; Size Study</button>
       <button id="csvBtn" class="btn-secondary" disabled>Download CSV</button>
       <button id="shareBtn" class="btn-secondary" disabled>Copy Share Link</button>
+      <button id="pinBtn" class="btn-secondary" disabled>Pin This Run</button>
+      <button id="reportBtn" class="btn-secondary" disabled>Download Lab Report (.html)</button>
+      <button id="printBtn" class="btn-secondary" disabled>Print / Save PDF</button>
     </div>
     <div class="note" id="modelHint"></div>
   </div>
 
   <div id="diag" class="diag"></div>
+
+  <div id="kpiGrid" class="kpi-grid" style="display:none">
+    <div class="kpi-card">
+      <div class="kpi-title">Estimated E[&beta;&#770;<sub>1</sub>]</div>
+      <div class="kpi-value" id="kpiEst">—</div>
+      <div class="kpi-sub" id="kpiEstSub">True &beta;<sub>1</sub> = —</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Bias = E[&beta;&#770;<sub>1</sub>] &minus; &beta;<sub>1</sub></div>
+      <div class="kpi-value" id="kpiBias">—</div>
+      <div class="kpi-sub" id="kpiBiasSub">MC SE = —</div>
+      <span class="kpi-badge ok" id="kpiBiasBadge">—</span>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Uncertainty / Estimator Comparison</div>
+      <div class="kpi-value" id="kpiSE">—</div>
+      <div class="kpi-sub" id="kpiSESub">—</div>
+      <span class="kpi-badge ok" id="kpiSEBadge">—</span>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-title">Inference / Key Diagnostic</div>
+      <div class="kpi-value" id="kpiCov">—</div>
+      <div class="kpi-sub" id="kpiCovSub">—</div>
+      <span class="kpi-badge ok" id="kpiCovBadge">—</span>
+    </div>
+  </div>
 
   <div id="gridWrap" class="grid2 single">
     <div class="card" id="histCard">
@@ -239,6 +237,22 @@
     <div id="powerTableWrap" style="margin-top:0.75rem"></div>
   </div>
 
+  <div class="card" id="pinsCard" style="display:none">
+    <h2>4A. Pinned Runs Comparison (Local)</h2>
+    <div class="note" style="margin-bottom:0.5rem">Pin up to 5 runs to compare estimators, parameters, and coverage side-by-side. Saved in your browser (localStorage).</div>
+    <div style="overflow-x:auto">
+      <table class="pins-table" id="pinsTable"></table>
+    </div>
+    <div class="actions" style="margin-top:0.6rem">
+      <button id="clearPinsBtn" class="btn-small">Clear All Pins</button>
+      <button id="overlayBtn" class="btn-small">Show Overlay Histograms</button>
+    </div>
+    <div id="overlayWrap" style="display:none; margin-top:0.75rem">
+      <canvas id="overlayCanvas" width="860" height="260"></canvas>
+      <div class="note" id="overlayNote">Overlay of normalized histograms for pinned runs.</div>
+    </div>
+  </div>
+
   <div class="card">
     <h2>4. Simulation Results</h2>
     <div class="active-badge" id="activeBadge">Active Configuration: —</div>
@@ -259,6 +273,11 @@
         <div id="robLabel">Avg Robust HC1 SE <span class="subnote">White / heteroskedasticity-robust SE</span></div>
         <div class="bar-track"><div class="bar-fill-rob" id="barRob"></div></div>
         <div class="bar-val" id="valRob">—</div>
+      </div>
+      <div class="bar-row" id="bootBarRow" style="display:none">
+        <div>Avg Bootstrap SE <span class="subnote">Pairwise bootstrap (B resamples)</span></div>
+        <div class="bar-track"><div class="bar-fill-boot" id="barBoot"></div></div>
+        <div class="bar-val" id="valBoot">—</div>
       </div>
     </div>
 
@@ -318,41 +337,23 @@
 
   <div class="refs-end-wrap" id="refsEndWrap">
     <button id="refsBtn" class="refs-toggle-btn" aria-expanded="false" aria-controls="referencesCard">
-      <span class="refs-icon">&#128218;</span>
+      <span>&#128218;</span>
       <span id="refsBtnText">Show Academic References (APA 7th Edition)</span>
       <span class="refs-arrow" id="refsArrow">&#9662;</span>
     </button>
 
     <div class="card" id="referencesCard" style="display:none">
       <h2>References &amp; Methodological Citations (APA 7th Edition)</h2>
-      <div class="note" style="margin-bottom:0.85rem">
-        Estimators and robust inference formulas implemented in the C++20 / WebAssembly core:
-      </div>
-
+      <div class="note" style="margin-bottom:0.85rem">Estimators and robust inference formulas implemented in the C++20 / WebAssembly core:</div>
       <div class="refs-list">
-        <p class="ref-item">
-          Angrist, J. D., &amp; Pischke, J.-S. (2009). <em>Mostly harmless econometrics: An empiricist's companion</em>. Princeton University Press.
-        </p>
-        <p class="ref-item">
-          Arellano, M. (1987). Computing robust standard errors for within-groups estimators. <em>Oxford Bulletin of Economics and Statistics, 49</em>(4), 431–434.
-        </p>
-        <p class="ref-item">
-          Gujarati, D. N., &amp; Porter, D. C. (2009). <em>Basic econometrics</em> (5th ed.). McGraw-Hill/Irwin.
-        </p>
-        <p class="ref-item">
-          MacKinnon, J. G., &amp; White, H. (1985). Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties. <em>Journal of Econometrics, 29</em>(3), 305–325. https://doi.org/10.1016/0304-4076(85)90158-7
-        </p>
-        <p class="ref-item">
-          Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. <em>Econometrica, 55</em>(3), 703–708. https://doi.org/10.2307/1913610
-        </p>
-        <p class="ref-item">
-          White, H. (1980). A heteroskedasticity-consistent covariance matrix estimator and a direct test for heteroskedasticity. <em>Econometrica, 48</em>(4), 817–838. https://doi.org/10.2307/1912934
-        </p>
-        <p class="ref-item">
-          Wooldridge, J. M. (2016). <em>Introductory econometrics: A modern approach</em> (6th ed.). Cengage Learning.
-        </p>
+        <p class="ref-item">Angrist, J. D., &amp; Pischke, J.-S. (2009). <em>Mostly harmless econometrics: An empiricist's companion</em>. Princeton University Press.</p>
+        <p class="ref-item">Arellano, M. (1987). Computing robust standard errors for within-groups estimators. <em>Oxford Bulletin of Economics and Statistics, 49</em>(4), 431–434.</p>
+        <p class="ref-item">Gujarati, D. N., &amp; Porter, D. C. (2009). <em>Basic econometrics</em> (5th ed.). McGraw-Hill/Irwin.</p>
+        <p class="ref-item">MacKinnon, J. G., &amp; White, H. (1985). Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties. <em>Journal of Econometrics, 29</em>(3), 305–325. https://doi.org/10.1016/0304-4076(85)90158-7</p>
+        <p class="ref-item">Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. <em>Econometrica, 55</em>(3), 703–708. https://doi.org/10.2307/1913610</p>
+        <p class="ref-item">White, H. (1980). A heteroskedasticity-consistent covariance matrix estimator and a direct test for heteroskedasticity. <em>Econometrica, 48</em>(4), 817–838. https://doi.org/10.2307/1912934</p>
+        <p class="ref-item">Wooldridge, J. M. (2016). <em>Introductory econometrics: A modern approach</em> (6th ed.). Cengage Learning.</p>
       </div>
-
       <div class="software-cite">
         <strong>Software Citation:</strong><br>
         Ofosuhene, G. (2026). <em>Econ-MC Lab: Econometric Monte Carlo simulator</em> [Computer software]. Ohio University. https://projectdrbondzie.github.io/econ-mc/
@@ -360,6 +361,7 @@
     </div>
   </div>
 </main>
+
 <footer>Gideon Ofosuhene &middot; MA Economics, Ohio University &middot; C++20 / WebAssembly / PWA</footer>
 
 <script src="econ_core.js"></script>
@@ -393,6 +395,7 @@ var seedEl = document.getElementById('seed');
 var p1El = document.getElementById('p1');
 var p2El = document.getElementById('p2');
 var tEl = document.getElementById('tperiods');
+var useBootEl = document.getElementById('useBoot');
 var wrapP1 = document.getElementById('wrapP1');
 var wrapP2 = document.getElementById('wrapP2');
 var wrapT = document.getElementById('wrapT');
@@ -411,6 +414,11 @@ var gridWrap = document.getElementById('gridWrap');
 var activeBadge = document.getElementById('activeBadge');
 var seBars = document.getElementById('seBars');
 var robLabel = document.getElementById('robLabel');
+var kpiGrid = document.getElementById('kpiGrid');
+var pinsCard = document.getElementById('pinsCard');
+var pinsTable = document.getElementById('pinsTable');
+var overlayWrap = document.getElementById('overlayWrap');
+var overlayCanvas = document.getElementById('overlayCanvas');
 
 var MODEL_META = {
   0: { formula:'y = \u03b2\u2080 + \u03b2\u2081x + \u03b5,  \u03b5 ~ N(0,1),  x ~ N(0,1)  [Homoskedastic]', hint:'Classical OLS: unbiased and consistent. Empirical SD matches Classical SE; 95% coverage ~95%.', showP1:false, showP2:false, showT:false, p1Label:'', p2Label:'', nLabel:'N (sample size)', b0Label:'True \u03b2\u2080 (intercept)', defaults:{n:50,reps:10000,b0:1.0,b1:0.5,p1:0,p2:0,t:5,seed:42} },
@@ -449,6 +457,8 @@ function updateModelUI(applyDefaults) {
   p1Label.textContent = meta.p1Label; p2Label.textContent = meta.p2Label;
   nLabel.textContent = meta.nLabel; beta0Label.textContent = meta.b0Label;
   formulaCard.textContent = meta.formula; modelHint.textContent = meta.hint;
+  useBootEl.disabled = !(m === 0 || m === 1);
+  if (m !== 0 && m !== 1) useBootEl.checked = false;
   if (applyDefaults) {
     var d = meta.defaults;
     nEl.value=d.n; repsEl.value=d.reps; beta0El.value=d.b0; beta1El.value=d.b1;
@@ -463,31 +473,39 @@ createEconMC().then(function(m){
   document.getElementById('status').textContent = 'WebAssembly ready.';
   document.getElementById('runBtn').disabled = false;
   sweepBtn.disabled = false; powerBtn.disabled = false;
+  renderPins();
   parseHashAndRun();
 });
 
 function getInputs() {
   var m = parseInt(modelEl.value, 10);
+  var nVal = Math.max(2, parseInt(nEl.value, 10) || 50);
+  var rVal = Math.max(1, parseInt(repsEl.value, 10) || 10000);
   var inp = {
     model_id: m,
-    n: Math.max(2, parseInt(nEl.value,10)||50),
-    reps: Math.max(1, parseInt(repsEl.value,10)||10000),
-    t_periods: Math.max(2, parseInt(tEl.value,10)||5),
+    n: nVal,
+    reps: rVal,
+    t_periods: Math.max(2, parseInt(tEl.value, 10) || 5),
     beta0: parseFloat(beta0El.value),
     beta1: parseFloat(beta1El.value),
     param1: 0, param2: 0,
+    bootstrap_B: ((m === 0 || m === 1) && useBootEl.checked) ? 200 : 0,
     seed: parseFloat(seedEl.value)
   };
-  if (m===1) inp.param1 = parseFloat(p1El.value);
+  if (m===1) inp.param1 = Math.max(0, parseFloat(p1El.value));
   else if (m===2) { inp.param1 = parseFloat(p1El.value); inp.param2 = parseFloat(p2El.value); }
   else if (m===3) inp.param1 = parseFloat(p1El.value);
   else if (m===6) { inp.param1 = parseFloat(p1El.value); inp.param2 = parseFloat(p2El.value); }
-  else if (m===7) { inp.param1 = parseFloat(p1El.value); inp.param2 = parseFloat(p2El.value); }
+  else if (m===7) { inp.param1 = parseFloat(p1El.value); inp.param2 = Math.max(0, parseFloat(p2El.value)); }
   else if (m===8) { inp.param1 = parseFloat(p1El.value); inp.param2 = parseFloat(p2El.value); }
   return inp;
 }
 function callWasm(inp) {
-  var ptr = Module._run_simulation_json(inp.model_id, inp.n, inp.reps, inp.t_periods, inp.beta0, inp.beta1, inp.param1, inp.param2, inp.seed);
+  var ptr = Module._run_simulation_json(
+    inp.model_id, inp.n, inp.reps, inp.t_periods,
+    inp.beta0, inp.beta1, inp.param1, inp.param2,
+    inp.seed, inp.bootstrap_B || 0
+  );
   return JSON.parse(Module.UTF8ToString(ptr));
 }
 
@@ -545,7 +563,11 @@ function runPowerStudy() {
   for (var ni=0;ni<Ns.length;ni++) {
     var pts = [];
     for (var bi=0;bi<betas.length;bi++) {
-      var cfg = { model_id:base.model_id, n:Ns[ni], reps:studyReps, t_periods:base.t_periods, beta0:base.beta0, beta1:betas[bi], param1:base.param1, param2:base.param2, seed:base.seed };
+      var cfg = {
+        model_id:base.model_id, n:Ns[ni], reps:studyReps, t_periods:base.t_periods,
+        beta0:base.beta0, beta1:betas[bi], param1:base.param1, param2:base.param2,
+        bootstrap_B:0, seed:base.seed
+      };
       var r = callWasm(cfg);
       var rej = r.rejection_rate;
       if (base.model_id===1 || base.model_id===7) rej = r.rejection_robust;
@@ -612,7 +634,6 @@ function generateCode(inp) {
     return 'library(margins)\nset.seed(' + seed + ')\nn <- ' + n + '\nx <- rnorm(n)\np <- plogis(' + b0 + ' + ' + b1 + ' * x)\ny <- rbinom(n, 1, p)\ndf <- data.frame(y = y, x = x)\n\nlogit_fit <- glm(y ~ x, data = df, family = binomial("logit"))\nprobit_fit <- glm(y ~ x, data = df, family = binomial("probit"))\nsummary(logit_fit)\nsummary(probit_fit)\nsummary(margins(logit_fit))\nsummary(margins(probit_fit))';
   }
 
-  // Python
   if (m===0||m===1) {
     var g = (m===1 ? p1 : 0);
     return 'import numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\n\nnp.random.seed(' + seed + ')\nn = ' + n + '\nx = np.random.randn(n)\neps = np.sqrt(1 + ' + g + ' * x**2) * np.random.randn(n)\ny = ' + b0 + ' + ' + b1 + ' * x + eps\ndf = pd.DataFrame({"y": y, "x": x})\n# Or: df = pd.read_csv("your_data.csv")\n\nX = sm.add_constant(df["x"])\nres = sm.OLS(df["y"], X).fit()\nprint(res.summary())\nprint(res.get_robustcov_results(cov_type="HC1").summary())';
@@ -680,13 +701,103 @@ function updateSEBars(res, inp) {
   } else {
     robLabel.innerHTML='Avg Robust HC1 SE <span class="subnote">White / heteroskedasticity-robust SE</span>';
   }
-  var maxVal=Math.max(res.sd_b1,res.mean_se_classic,res.mean_se_robust,0.001)*1.15;
+  var hasBoot = res.bootstrap_B_used > 0 && res.mean_se_boot > 0;
+  document.getElementById('bootBarRow').style.display = hasBoot ? 'grid' : 'none';
+  var maxVal=Math.max(res.sd_b1,res.mean_se_classic,res.mean_se_robust,hasBoot?res.mean_se_boot:0,0.001)*1.15;
   document.getElementById('barEmp').style.width=(100*res.sd_b1/maxVal)+'%';
   document.getElementById('barCls').style.width=(100*res.mean_se_classic/maxVal)+'%';
   document.getElementById('barRob').style.width=(100*res.mean_se_robust/maxVal)+'%';
   document.getElementById('valEmp').textContent=res.sd_b1.toFixed(5);
   document.getElementById('valCls').textContent=res.mean_se_classic.toFixed(5);
   document.getElementById('valRob').textContent=res.mean_se_robust.toFixed(5);
+  if (hasBoot) {
+    document.getElementById('barBoot').style.width=(100*res.mean_se_boot/maxVal)+'%';
+    document.getElementById('valBoot').textContent=res.mean_se_boot.toFixed(5);
+  }
+}
+
+function renderKPI(res, inp) {
+  kpiGrid.style.display = 'grid';
+  document.getElementById('kpiEst').textContent = res.mean_b1.toFixed(5);
+  document.getElementById('kpiEstSub').innerHTML = 'True &beta;<sub>1</sub> = ' + res.beta1_true.toFixed(4);
+
+  document.getElementById('kpiBias').textContent = res.bias_b1.toExponential(3);
+  document.getElementById('kpiBiasSub').textContent = 'MC SE of Bias = ' + (res.mc_se_bias || 0).toFixed(5);
+  var z = (res.mc_se_bias > 1e-12) ? Math.abs(res.bias_b1 / res.mc_se_bias) : 0;
+  var badge = document.getElementById('kpiBiasBadge');
+  if (z <= 2.0) { badge.className = 'kpi-badge ok'; badge.textContent = '\u2705 Zero bias (|z|=' + z.toFixed(2) + ')'; }
+  else { badge.className = 'kpi-badge warn'; badge.textContent = '\u26A0\uFE0F |z|=' + z.toFixed(2) + ' (increase R)'; }
+
+  var seVal = document.getElementById('kpiSE');
+  var seSub = document.getElementById('kpiSESub');
+  var seBadge = document.getElementById('kpiSEBadge');
+  if (res.model_id === 0 || res.model_id === 1 || res.model_id === 7) {
+    var rCls = res.mean_se_classic / res.sd_b1;
+    var rRob = res.mean_se_robust / res.sd_b1;
+    seVal.textContent = 'Emp SD ' + res.sd_b1.toFixed(4);
+    seSub.textContent = 'Classical SE ' + res.mean_se_classic.toFixed(4) + ' (' + rCls.toFixed(2) + 'x) · Robust/HAC ' + res.mean_se_robust.toFixed(4) + ' (' + rRob.toFixed(2) + 'x)';
+    if (rCls < 0.85 && rRob >= 0.85) { seBadge.className = 'kpi-badge warn'; seBadge.textContent = 'Classical SE too small'; }
+    else if (rRob >= 0.85 && rRob <= 1.15) { seBadge.className = 'kpi-badge ok'; seBadge.textContent = 'Robust/HAC matches truth'; }
+    else { seBadge.className = 'kpi-badge warn'; seBadge.textContent = 'Check SE ratio'; }
+  } else if (res.model_id === 2) {
+    seVal.textContent = 'F = ' + res.mean_first_stage_F.toFixed(1);
+    seSub.textContent = 'OLS bias ' + res.ols_bias.toFixed(3) + ' vs IV bias ' + res.iv_bias.toFixed(3);
+    seBadge.className = res.mean_first_stage_F < 10 ? 'kpi-badge bad' : 'kpi-badge ok';
+    seBadge.textContent = res.mean_first_stage_F < 10 ? 'Weak instrument' : 'Strong instrument';
+  } else if (res.model_id === 3) {
+    seVal.textContent = 'FE bias ' + res.fe_bias.toFixed(3);
+    seSub.textContent = 'Pooled bias ' + res.pooled_bias.toFixed(3) + ' · RE bias ' + res.re_bias.toFixed(3);
+    seBadge.className = Math.abs(res.fe_bias) < 0.08 ? 'kpi-badge ok' : 'kpi-badge warn';
+    seBadge.textContent = 'FE removes c_i bias';
+  } else if (res.model_id === 6) {
+    seVal.textContent = 'Short bias ' + res.short_bias.toFixed(3);
+    seSub.textContent = 'Theory β₂ρ = ' + res.theoretical_ovb.toFixed(3) + ' · Long bias ' + res.long_bias.toFixed(3);
+    seBadge.className = Math.abs(res.short_bias) > 0.1 ? 'kpi-badge bad' : 'kpi-badge ok';
+    seBadge.textContent = 'OVB confirmed';
+  } else if (res.model_id === 4 || res.model_id === 5) {
+    seVal.textContent = (res.convergence_rate * 100).toFixed(1) + '%';
+    seSub.textContent = 'Convergence · AME bias ' + res.ame_bias.toExponential(2);
+    seBadge.className = res.convergence_rate > 0.85 ? 'kpi-badge ok' : 'kpi-badge bad';
+    seBadge.textContent = res.convergence_rate > 0.85 ? 'Converged well' : 'Rare-event / separation';
+  } else if (res.model_id === 8) {
+    seVal.textContent = 'DiD bias ' + res.did_bias.toFixed(3);
+    seSub.textContent = 'Naive bias ' + res.naive_bias.toFixed(3) + ' · δ = ' + res.trend_violation.toFixed(2);
+    seBadge.className = Math.abs(res.did_bias) > 0.15 ? 'kpi-badge bad' : 'kpi-badge ok';
+    seBadge.textContent = Math.abs(res.did_bias) > 0.15 ? 'Parallel trends violated' : 'Parallel trends ok';
+  }
+
+  var covVal = document.getElementById('kpiCov');
+  var covSub = document.getElementById('kpiCovSub');
+  var covBadge = document.getElementById('kpiCovBadge');
+  if (res.model_id === 0 || res.model_id === 1 || res.model_id === 7) {
+    covVal.textContent = (res.coverage_robust * 100).toFixed(1) + '%';
+    covSub.textContent = 'Robust/HAC 95% coverage · Classical = ' + (res.coverage_classic * 100).toFixed(1) + '%';
+    if (Math.abs(res.coverage_robust - 0.95) <= 0.03) { covBadge.className = 'kpi-badge ok'; covBadge.textContent = 'Valid ~95% coverage'; }
+    else { covBadge.className = 'kpi-badge warn'; covBadge.textContent = 'Check coverage at this N'; }
+  } else if (res.model_id === 2) {
+    covVal.textContent = (res.iv_coverage * 100).toFixed(1) + '%';
+    covSub.textContent = 'IV 95% CI coverage';
+    covBadge.className = res.iv_coverage > 0.88 ? 'kpi-badge ok' : 'kpi-badge bad';
+    covBadge.textContent = res.iv_coverage > 0.88 ? 'IV coverage valid' : 'IV coverage distorted';
+  } else if (res.model_id === 3) {
+    covVal.textContent = (res.fe_coverage * 100).toFixed(1) + '%';
+    covSub.textContent = 'FE coverage · RE = ' + (res.re_coverage * 100).toFixed(1) + '%';
+    covBadge.className = 'kpi-badge ok'; covBadge.textContent = 'Panel FE valid';
+  } else if (res.model_id === 6) {
+    covVal.textContent = (res.coverage * 100).toFixed(1) + '%';
+    covSub.textContent = 'Long regression 95% CI coverage';
+    covBadge.className = 'kpi-badge ok'; covBadge.textContent = 'Long model valid';
+  } else if (res.model_id === 8) {
+    covVal.textContent = (res.did_coverage * 100).toFixed(1) + '%';
+    covSub.textContent = 'DiD 95% CI coverage';
+    covBadge.className = res.did_coverage > 0.88 ? 'kpi-badge ok' : 'kpi-badge warn';
+    covBadge.textContent = res.did_coverage > 0.88 ? 'DiD coverage ok' : 'Coverage affected by δ';
+  } else {
+    covVal.textContent = (res.convergence_rate * 100).toFixed(1) + '%';
+    covSub.textContent = 'MLE convergence rate';
+    covBadge.className = res.convergence_rate > 0.85 ? 'kpi-badge ok' : 'kpi-badge bad';
+    covBadge.textContent = 'Binary MLE';
+  }
 }
 
 function showDiag(inp, res) {
@@ -736,6 +847,7 @@ function renderResults(res, inp) {
   if(res.model_id===6) cfgDesc+=' | \u03c1='+inp.param1.toFixed(2)+' | \u03b2\u2082='+inp.param2.toFixed(2);
   if(res.model_id===7) cfgDesc+=' | \u03c1_AR='+inp.param1.toFixed(2)+' | HAC lag='+res.hac_lag_used;
   if(res.model_id===8) cfgDesc+=' | \u03b4='+inp.param1.toFixed(2)+' | \u03b3='+inp.param2.toFixed(2);
+  if(res.bootstrap_B_used>0) cfgDesc+=' | Bootstrap B='+res.bootstrap_B_used;
   activeBadge.textContent=cfgDesc;
 
   if(res.model_id===0||res.model_id===1) {
@@ -748,6 +860,12 @@ function renderResults(res, inp) {
     var clsRatio=res.mean_se_classic/res.sd_b1, robRatio=res.mean_se_robust/res.sd_b1;
     add('Avg Classical SE', res.mean_se_classic.toFixed(6), 'Ratio to Emp SD='+clsRatio.toFixed(2)+(clsRatio<0.85?' \u26A0\uFE0F Too small':' \u2705 Match'));
     add('Avg Robust HC1 SE', res.mean_se_robust.toFixed(6), 'Ratio to Emp SD='+robRatio.toFixed(2)+(robRatio>=0.85&&robRatio<=1.15?' \u2705 Match':' \u26A0\uFE0F Check'));
+    if (res.bootstrap_B_used > 0) {
+      var bootRatio = res.sd_b1 > 0 ? res.mean_se_boot / res.sd_b1 : 0;
+      add('Avg Bootstrap SE (B=' + res.bootstrap_B_used + ')', res.mean_se_boot.toFixed(6), 'Ratio to Emp SD=' + bootRatio.toFixed(2));
+      add('Bootstrap 95% CI Coverage', (res.coverage_boot * 100).toFixed(2) + '%');
+      add('Bootstrap Rejection Rate', (res.rejection_boot * 100).toFixed(2) + '%');
+    }
     section('C. Inference: Coverage & Hypothesis Test');
     add('Classical 95% CI Coverage', (res.coverage_classic*100).toFixed(2)+'%');
     add('Robust HC1 95% CI Coverage', (res.coverage_robust*100).toFixed(2)+'%');
@@ -789,6 +907,7 @@ function renderResults(res, inp) {
   }
   document.getElementById('resultsBody').innerHTML=rows.join('');
   updateSEBars(res,inp);
+  renderKPI(res,inp);
   updateExplanationAndCitation(inp,res);
   updateCodeCompanion(inp);
   document.getElementById('copyApaBtn').disabled=false;
@@ -796,7 +915,7 @@ function renderResults(res, inp) {
 }
 
 function updateHash(inp) {
-  var h='#m='+inp.model_id+'&n='+inp.n+'&r='+inp.reps+'&b0='+inp.beta0+'&b1='+inp.beta1+'&p1='+inp.param1+'&p2='+inp.param2+'&t='+inp.t_periods+'&s='+inp.seed;
+  var h='#m='+inp.model_id+'&n='+inp.n+'&r='+inp.reps+'&b0='+inp.beta0+'&b1='+inp.beta1+'&p1='+inp.param1+'&p2='+inp.param2+'&t='+inp.t_periods+'&s='+inp.seed+'&boot='+(inp.bootstrap_B||0);
   if(history.replaceState) history.replaceState(null,'',h); else location.hash=h;
 }
 function parseHashAndRun() {
@@ -808,6 +927,7 @@ function parseHashAndRun() {
   modelEl.value=map.m; updateModelUI(false);
   if(map.n)nEl.value=map.n; if(map.r)repsEl.value=map.r; if(map.b0)beta0El.value=map.b0; if(map.b1)beta1El.value=map.b1;
   if(map.p1)p1El.value=map.p1; if(map.p2)p2El.value=map.p2; if(map.t)tEl.value=map.t; if(map.s)seedEl.value=map.s;
+  if(map.boot) useBootEl.checked = (parseInt(map.boot,10) > 0);
   runSimulation();
 }
 
@@ -818,7 +938,7 @@ function runSimulation() {
   var res=callWasm(inp);
   lastResult=res; lastInputs=inp;
   renderResults(res,inp); drawHistogram(res); showDiag(inp,res); updateHash(inp);
-  document.getElementById('csvBtn').disabled=false; document.getElementById('shareBtn').disabled=false;
+  ['csvBtn','shareBtn','pinBtn','reportBtn','printBtn'].forEach(function(id){ document.getElementById(id).disabled=false; });
 }
 document.getElementById('runBtn').addEventListener('click', runSimulation);
 
@@ -830,14 +950,14 @@ sweepBtn.addEventListener('click', function(){
   var sweepReps=Math.min(base.reps,3000);
   var sweep=[];
   for(var i=0;i<Ns.length;i++){
-    var cfg={model_id:base.model_id,n:Ns[i],reps:sweepReps,t_periods:base.t_periods,beta0:base.beta0,beta1:base.beta1,param1:base.param1,param2:base.param2,seed:base.seed};
+    var cfg={model_id:base.model_id,n:Ns[i],reps:sweepReps,t_periods:base.t_periods,beta0:base.beta0,beta1:base.beta1,param1:base.param1,param2:base.param2,bootstrap_B:0,seed:base.seed};
     var r=callWasm(cfg);
     sweep.push({n:Ns[i],mean:r.mean_b1,bias:r.bias_b1,rmse:r.rmse_b1});
   }
   lastSweep=sweep; setSweepVisible(true); drawConvergence(sweep);
   var res=callWasm(base); lastResult=res; lastInputs=base;
   renderResults(res,base); drawHistogram(res); showDiag(base,res); updateHash(base);
-  document.getElementById('csvBtn').disabled=false; document.getElementById('shareBtn').disabled=false;
+  ['csvBtn','shareBtn','pinBtn','reportBtn','printBtn'].forEach(function(id){ document.getElementById(id).disabled=false; });
 });
 
 powerBtn.addEventListener('click', function(){
@@ -871,24 +991,191 @@ document.getElementById('csvBtn').addEventListener('click', function(){
   lines.push('beta1_true,'+lastResult.beta1_true); lines.push('mean_b1,'+lastResult.mean_b1);
   lines.push('bias_b1,'+lastResult.bias_b1); lines.push('sd_b1,'+lastResult.sd_b1); lines.push('rmse_b1,'+lastResult.rmse_b1);
   lines.push('coverage,'+lastResult.coverage); lines.push('rejection_rate,'+lastResult.rejection_rate);
+  if(lastResult.bootstrap_B_used>0){
+    lines.push('mean_se_boot,'+lastResult.mean_se_boot);
+    lines.push('coverage_boot,'+lastResult.coverage_boot);
+  }
   if(lastSweep){ lines.push(''); lines.push('sweep_n,sweep_mean,sweep_bias,sweep_rmse'); for(var i=0;i<lastSweep.length;i++){ var s=lastSweep[i]; lines.push([s.n,s.mean,s.bias,s.rmse].join(',')); } }
   var blob=new Blob([lines.join('\n')+'\n'],{type:'text/csv'});
   var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='econ_mc_full_result.csv'; a.click();
 });
 
-var refsBtn = document.getElementById('refsBtn');
-var refsCard = document.getElementById('referencesCard');
-var refsBtnText = document.getElementById('refsBtnText');
-if (refsBtn && refsCard && refsBtnText) {
-  refsBtn.addEventListener('click', function () {
-    var isHidden = refsCard.style.display === 'none' || !refsCard.style.display;
-    refsCard.style.display = isHidden ? 'block' : 'none';
-    refsBtn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
-    refsBtnText.textContent = isHidden
-      ? 'Hide Academic References (APA 7th Edition)'
-      : 'Show Academic References (APA 7th Edition)';
-  });
+// Pinned Runs
+function loadPins() {
+  try { return JSON.parse(localStorage.getItem('econ_mc_pins_v1') || '[]'); } catch(e) { return []; }
 }
+function savePins(pins) {
+  try { localStorage.setItem('econ_mc_pins_v1', JSON.stringify(pins)); } catch(e) {}
+}
+function pinCurrentRun() {
+  if (!lastResult || !lastInputs) return;
+  var pins = loadPins();
+  pins.unshift({ inp: lastInputs, res: lastResult, ts: new Date().toLocaleString() });
+  if (pins.length > 5) pins = pins.slice(0, 5);
+  savePins(pins);
+  renderPins();
+}
+function renderPins() {
+  var pins = loadPins();
+  if (!pins.length) { pinsCard.style.display = 'none'; return; }
+  pinsCard.style.display = 'block';
+  var html = '<thead><tr><th>#</th><th>Model</th><th>N</th><th>R</th><th>True \u03b2\u2081</th><th>Est E[\u03b2\u0302\u2081]</th><th>Bias</th><th>Emp SD</th><th>Coverage</th><th>Actions</th></tr></thead><tbody>';
+  var modelNames = ['OLS','HET','IV','Panel','Logit','Probit','OVB','AR1','DiD'];
+  for (var i=0;i<pins.length;i++) {
+    var p = pins[i], r = p.res, inp = p.inp;
+    html += '<tr><td>'+(i+1)+'</td><td>'+(modelNames[r.model_id]||r.model_id)+'</td><td>'+r.n+'</td><td>'+r.reps+'</td><td>'+r.beta1_true.toFixed(2)+'</td><td>'+r.mean_b1.toFixed(4)+'</td><td>'+r.bias_b1.toExponential(2)+'</td><td>'+r.sd_b1.toFixed(4)+'</td><td>'+(r.coverage*100).toFixed(1)+'%</td><td><button class="btn-small" onclick="loadPin('+i+')">Load</button> <button class="btn-small" onclick="deletePin('+i+')">Delete</button></td></tr>';
+  }
+  html += '</tbody>';
+  pinsTable.innerHTML = html;
+}
+function loadPin(i) {
+  var pins = loadPins(); if (!pins[i]) return;
+  var p = pins[i];
+  modelEl.value = String(p.inp.model_id); updateModelUI(false);
+  nEl.value = p.inp.n; repsEl.value = p.inp.reps; beta0El.value = p.inp.beta0; beta1El.value = p.inp.beta1;
+  seedEl.value = p.inp.seed; p1El.value = p.inp.param1; p2El.value = p.inp.param2; tEl.value = p.inp.t_periods;
+  useBootEl.checked = (p.inp.bootstrap_B > 0);
+  runSimulation();
+}
+function deletePin(i) {
+  var pins = loadPins(); pins.splice(i,1); savePins(pins); renderPins();
+}
+function drawOverlay() {
+  var pins = loadPins(); if (pins.length < 1) return;
+  overlayWrap.style.display = 'block';
+  var c = overlayCanvas, ctx = c.getContext('2d');
+  var W = c.width, H = c.height;
+  ctx.clearRect(0,0,W,H); ctx.fillStyle='#FAFDFC'; ctx.fillRect(0,0,W,H);
+  var padL=45,padR=20,padT=20,padB=35, plotW=W-padL-padR, plotH=H-padT-padB;
+  ctx.strokeStyle='#B8CCC6'; ctx.beginPath(); ctx.moveTo(padL,padT); ctx.lineTo(padL,H-padB); ctx.lineTo(W-padR,H-padB); ctx.stroke();
+  var colors=['#00694E','#D4A017','#C0392B','#3B2C5E','#0B3B2C'];
+  var allMin=Infinity, allMax=-Infinity;
+  for (var i=0;i<pins.length;i++){ allMin=Math.min(allMin,pins[i].res.hist_min); allMax=Math.max(allMax,pins[i].res.hist_max); }
+  if (!isFinite(allMin) || !isFinite(allMax) || allMax<=allMin) { allMin=-1; allMax=2; }
+  var span = allMax-allMin;
+  var maxProb = 0.001;
+  var probs = [];
+  for (var i=0;i<pins.length;i++){
+    var counts = pins[i].res.hist_counts || [];
+    var tot = counts.reduce(function(a,b){return a+b;},0) || 1;
+    var pr = counts.map(function(v){return v/tot;});
+    probs.push(pr);
+    for (var k=0;k<pr.length;k++) if(pr[k]>maxProb) maxProb=pr[k];
+  }
+  var nBins = 25, bw = plotW / nBins;
+  for (var i=0;i<pins.length;i++){
+    var pr = probs[i];
+    ctx.strokeStyle = colors[i%colors.length];
+    ctx.fillStyle = colors[i%colors.length];
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (var k=0;k<pr.length;k++){
+      var x = padL + k*bw;
+      var y = H-padB - (pr[k]/maxProb)*plotH;
+      if (k===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 0.15;
+    ctx.beginPath();
+    ctx.moveTo(padL, H-padB);
+    for (var k=0;k<pr.length;k++){
+      var x = padL + k*bw;
+      var y = H-padB - (pr[k]/maxProb)*plotH;
+      ctx.lineTo(x,y);
+    }
+    ctx.lineTo(padL + pr.length*bw, H-padB);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = colors[i%colors.length];
+    ctx.fillRect(W-padR-110, padT + i*16, 12, 12);
+    ctx.fillStyle = '#1A2B25';
+    ctx.font = '11px system-ui';
+    var mn = ['OLS','HET','IV','Pan','Log','Pro','OVB','AR1','DiD'][pins[i].res.model_id] || 'M';
+    ctx.fillText('#'+(i+1)+' '+mn+' (N='+pins[i].res.n+')', W-padR-94, padT + i*16 + 11);
+  }
+  overlayNote.textContent = 'Normalized histograms of pinned runs. Colors match legend at top-right.';
+}
+
+document.getElementById('pinBtn').addEventListener('click', pinCurrentRun);
+document.getElementById('clearPinsBtn').addEventListener('click', function(){ savePins([]); renderPins(); overlayWrap.style.display='none'; });
+document.getElementById('overlayBtn').addEventListener('click', drawOverlay);
+
+// Lab Report Export
+function buildReportHTML() {
+  if (!lastResult || !lastInputs) return '';
+  var inp = lastInputs, res = lastResult;
+  var histUrl = document.getElementById('histCanvas').toDataURL('image/png');
+  var convUrl = sweepActive ? document.getElementById('convCanvas').toDataURL('image/png') : '';
+  var powerUrl = powerActive ? document.getElementById('powerCanvas').toDataURL('image/png') : '';
+  var modelNames = ['OLS (Homoskedastic)','Heteroskedasticity + Robust HC1','IV / 2SLS','Panel FE vs RE vs Pooled','Logit MLE','Probit MLE','Omitted Variable Bias (OVB)','Serial Correlation AR(1) + HAC','Difference-in-Differences'];
+  var modelName = modelNames[res.model_id] || ('Model '+res.model_id);
+  var kpiHtml = document.getElementById('kpiGrid').innerHTML;
+  var resultsHtml = document.getElementById('resultsBody').innerHTML;
+  var expWhat = document.getElementById('expWhat').textContent;
+  var expWhy = document.getElementById('expWhy').textContent;
+  var expDo = document.getElementById('expDo').textContent;
+  var codeText = document.getElementById('codeBox').textContent;
+
+  var html = '<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><title>Econ-MC Lab Report | Ohio University</title><style>' +
+    'body{font-family:system-ui,sans-serif;max-width:900px;margin:2rem auto;padding:0 1rem;color:#1A2B25;line-height:1.45;}' +
+    'h1{color:#0B3B2C;margin-bottom:0.2rem;} h2{color:#00694E;border-bottom:2px solid #00694E;padding-bottom:0.3rem;margin-top:1.5rem;}' +
+    '.ou-header{border-bottom:4px solid #00694E;padding-bottom:0.8rem;margin-bottom:1rem;}' +
+    '.meta{font-size:0.9rem;color:#3E5A50;}' +
+    'table{border-collapse:collapse;width:100%;margin:0.8rem 0;} th,td{border:1px solid #D7E3DF;padding:0.45rem 0.65rem;text-align:left;} th{background:#0B3B2C;color:#fff;}' +
+    '.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0.6rem;margin:0.8rem 0;}' +
+    '.kpi-card{background:#F8FBFA;border:1px solid #D7E3DF;border-left:5px solid #00694E;padding:0.6rem;border-radius:6px;}' +
+    '.kpi-title{font-size:0.72rem;font-weight:700;text-transform:uppercase;color:#4E665E;} .kpi-value{font-size:1.2rem;font-weight:800;color:#0B3B2C;}' +
+    'pre{background:#0F1F1A;color:#E9F5F0;padding:0.8rem;border-radius:6px;overflow-x:auto;font-size:0.82rem;}' +
+    'img{max-width:100%;border:1px solid #D7E3DF;border-radius:6px;margin:0.5rem 0;}' +
+    '.refs p{padding-left:1.5rem;text-indent:-1.5rem;font-size:0.88rem;line-height:1.5;}' +
+    '@media print{body{margin:0.5cm;} button{display:none;}}' +
+    '</style></head><body>' +
+    '<div class="ou-header"><h1>Econ-MC Lab Report — Ohio University</h1>' +
+    '<div class="meta"><strong>Author:</strong> Gideon Ofosuhene &middot; MA Economics, Ohio University<br>' +
+    '<strong>Model:</strong> ' + modelName + ' &middot; <strong>N:</strong> ' + res.n + ' &middot; <strong>R:</strong> ' + res.reps + ' &middot; <strong>True &beta;<sub>1</sub>:</strong> ' + res.beta1_true.toFixed(4) + ' &middot; <strong>Seed:</strong> ' + inp.seed + '</div></div>' +
+    '<h2>1. KPI Summary</h2>' + kpiHtml +
+    '<h2>2. Results Table</h2><table><thead><tr><th>Metric</th><th>Value</th></tr></thead><tbody>' + resultsHtml + '</tbody></table>' +
+    '<h2>3. Sampling Distribution</h2><img src="' + histUrl + '" alt="Histogram">' +
+    (convUrl ? '<h2>4. Convergence Sweep</h2><img src="' + convUrl + '" alt="Convergence">' : '') +
+    (powerUrl ? '<h2>5. Power & Size Study</h2><img src="' + powerUrl + '" alt="Power">' : '') +
+    '<h2>6. Structured Explanation</h2>' +
+    '<p><strong>What happened?</strong> ' + expWhat + '</p>' +
+    '<p><strong>Why did it happen?</strong> ' + expWhy + '</p>' +
+    '<p><strong>What should you do?</strong> ' + expDo + '</p>' +
+    '<h2>7. Companion Code (Stata / R / Python)</h2><pre>' + codeText.replace(/</g,'&lt;') + '</pre>' +
+    '<h2>8. References (APA 7th Edition)</h2><div class="refs">' +
+    '<p>Angrist, J. D., &amp; Pischke, J.-S. (2009). <em>Mostly harmless econometrics: An empiricist\'s companion</em>. Princeton University Press.</p>' +
+    '<p>Arellano, M. (1987). Computing robust standard errors for within-groups estimators. <em>Oxford Bulletin of Economics and Statistics, 49</em>(4), 431–434.</p>' +
+    '<p>Gujarati, D. N., &amp; Porter, D. C. (2009). <em>Basic econometrics</em> (5th ed.). McGraw-Hill/Irwin.</p>' +
+    '<p>MacKinnon, J. G., &amp; White, H. (1985). Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties. <em>Journal of Econometrics, 29</em>(3), 305–325.</p>' +
+    '<p>Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. <em>Econometrica, 55</em>(3), 703–708.</p>' +
+    '<p>White, H. (1980). A heteroskedasticity-consistent covariance matrix estimator and a direct test for heteroskedasticity. <em>Econometrica, 48</em>(4), 817–838.</p>' +
+    '<p>Wooldridge, J. M. (2016). <em>Introductory econometrics: A modern approach</em> (6th ed.). Cengage Learning.</p>' +
+    '<p>Ofosuhene, G. (2026). <em>Econ-MC Lab: Econometric Monte Carlo simulator</em> [Computer software]. Ohio University. https://projectdrbondzie.github.io/econ-mc/</p>' +
+    '</div><p style="margin-top:1.5rem;font-size:0.8rem;color:#4E665E;">Generated from https://projectdrbondzie.github.io/econ-mc/ — reproducible via share link hash.</p>' +
+    '</body></html>';
+  return html;
+}
+document.getElementById('reportBtn').addEventListener('click', function(){
+  var html = buildReportHTML();
+  if (!html) return;
+  var blob = new Blob([html], {type:'text/html'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'econ_mc_lab_report.html';
+  a.click();
+});
+document.getElementById('printBtn').addEventListener('click', function(){
+  var html = buildReportHTML();
+  if (!html) return;
+  var w = window.open('', '_blank');
+  w.document.write(html);
+  w.document.close();
+  w.focus();
+  setTimeout(function(){ w.print(); }, 400);
+});
+
 var PRESETS={
   ols:{m:0,n:50,reps:10000,b0:1.0,b1:0.5,p1:0,p2:0,t:5,s:42},
   het:{m:1,n:50,reps:10000,b0:1.0,b1:0.5,p1:4.0,p2:0,t:5,s:42},
@@ -905,6 +1192,7 @@ function applyPresetKey(key){
   modelEl.value=String(p.m); updateModelUI(false);
   nEl.value=p.n; repsEl.value=p.reps; beta0El.value=p.b0; beta1El.value=p.b1;
   p1El.value=p.p1; p2El.value=p.p2; tEl.value=p.t; seedEl.value=p.s;
+  useBootEl.checked = false;
   runSimulation();
 }
 var presetBtns=document.querySelectorAll('.preset-btn[data-preset]');
@@ -1033,6 +1321,19 @@ document.getElementById('csvAnalyzeBtn').addEventListener('click', function(){
   html+='</tbody></table>';
   document.getElementById('csvResults').innerHTML=html;
 });
+
+// References toggle
+var refsBtn = document.getElementById('refsBtn');
+var refsCard = document.getElementById('referencesCard');
+var refsBtnText = document.getElementById('refsBtnText');
+if (refsBtn && refsCard && refsBtnText) {
+  refsBtn.addEventListener('click', function () {
+    var isHidden = refsCard.style.display === 'none' || !refsCard.style.display;
+    refsCard.style.display = isHidden ? 'block' : 'none';
+    refsBtn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+    refsBtnText.textContent = isHidden ? 'Hide Academic References (APA 7th Edition)' : 'Show Academic References (APA 7th Edition)';
+  });
+}
 </script>
 </body>
 </html>

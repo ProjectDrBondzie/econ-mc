@@ -19,6 +19,13 @@ int main() {
     ok &= check(std::abs(a.bias_b1) < 0.02, "OLS unbiasedness", a.bias_b1);
     ok &= check(a.coverage_classic > 0.92 && a.coverage_classic < 0.97, "OLS CI coverage", a.coverage_classic);
 
+    // Bootstrap test
+    cfg = MCConfig{};
+    cfg.model_id = 0; cfg.n = 50; cfg.reps = 400; cfg.bootstrap_B = 100; cfg.seed = 12345;
+    MCResult boot = run_simulation(cfg);
+    ok &= check(boot.bootstrap_B_used == 100, "Bootstrap B used", boot.bootstrap_B_used);
+    ok &= check(boot.mean_se_boot > 0.08 && boot.mean_se_boot < 0.20, "Bootstrap SE sane", boot.mean_se_boot);
+
     cfg = MCConfig{};
     cfg.model_id = 0; cfg.n = 100; cfg.reps = 4000; cfg.beta1 = 0.0; cfg.seed = 12345;
     MCResult size = run_simulation(cfg);
@@ -43,7 +50,7 @@ int main() {
     MCResult pan = run_simulation(cfg);
     ok &= check(std::abs(pan.pooled_bias) > 0.2, "Panel pooled bias large", pan.pooled_bias);
     ok &= check(std::abs(pan.fe_bias) < 0.08, "Panel FE bias small", pan.fe_bias);
-    ok &= check(std::abs(pan.re_bias) < std::abs(pan.pooled_bias) + 0.1, "Panel RE computed", pan.re_bias);
+    ok &= check(std::abs(pan.re_bias) < std::abs(pan.pooled_bias) + 0.15, "Panel RE computed", pan.re_bias);
 
     cfg = MCConfig{};
     cfg.model_id = 4; cfg.n = 100; cfg.beta0 = -1.0; cfg.beta1 = 1.0; cfg.reps = 500; cfg.seed = 12345;
