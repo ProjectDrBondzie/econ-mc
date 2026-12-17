@@ -41,8 +41,12 @@
   .btn-gold { background: var(--ou-gold); color: #111; border-color: #A67C00; }
   .btn-gold.active-toggle { background: var(--ou-dark-green); color: #fff; border-color: var(--ou-dark-green); }
   table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; }
-  th, td { border: 1px solid var(--ou-border); padding: 0.5rem 0.7rem; text-align: right; }
+  th, td { border: 1px solid var(--ou-border); padding: 0.55rem 0.75rem; }
   th { background: var(--ou-dark-green); color: var(--ou-white); text-align: left; }
+  td.val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  td.metric { text-align: left; }
+  .subnote { display: block; font-size: 0.78rem; font-weight: 400; color: #4E665E; margin-top: 2px; }
+  tr.section-row td { background: #E8F2EF !important; color: var(--ou-dark-green); font-weight: 700; text-align: left; font-size: 0.88rem; letter-spacing: 0.02em; border-top: 2px solid var(--ou-green); }
   tr:nth-child(even) td { background: #F8FBFA; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
   .grid2.single { grid-template-columns: 1fr; }
@@ -50,10 +54,19 @@
   canvas { width: 100%; height: 260px; background: #FAFDFC; border: 1px solid var(--ou-border); border-radius: 8px; margin-top: 0.5rem; }
   .note { font-size: 0.84rem; color: #3E5A50; margin-top: 0.45rem; line-height: 1.4; }
   .formula { background: #F0F7F4; border-left: 4px solid var(--ou-green); padding: 0.7rem 0.9rem; border-radius: 6px; font-family: ui-monospace, Consolas, monospace; font-size: 0.92rem; color: var(--ou-dark-green); margin-bottom: 0.9rem; }
+  .active-badge { display: inline-block; background: var(--ou-dark-green); color: #fff; padding: 0.35rem 0.7rem; border-radius: 6px; font-size: 0.85rem; font-weight: 600; margin-bottom: 0.75rem; }
   .diag { display: none; margin-bottom: 1rem; padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.92rem; font-weight: 600; line-height: 1.45; border: 1px solid var(--ou-border); }
   .diag.ok { background: #E8F6EF; color: #0B4F38; border-left: 5px solid #1E8E5A; }
   .diag.warn { background: #FFF6E0; color: #6B4E00; border-left: 5px solid var(--ou-gold); }
   .diag.bad { background: #FDECEC; color: #7A1F1F; border-left: 5px solid #C0392B; }
+  .se-bars { margin: 0.75rem 0 1rem; padding: 0.75rem; background: #F8FBFA; border: 1px solid var(--ou-border); border-radius: 8px; }
+  .se-bars h3 { margin: 0 0 0.5rem; font-size: 0.95rem; color: var(--ou-dark-green); }
+  .bar-row { display: grid; grid-template-columns: 230px 1fr 90px; align-items: center; gap: 0.5rem; margin: 0.35rem 0; font-size: 0.86rem; }
+  .bar-track { background: #E2ECE9; height: 16px; border-radius: 4px; overflow: hidden; }
+  .bar-fill-emp { background: #0B3B2C; height: 100%; }
+  .bar-fill-cls { background: #C0392B; height: 100%; }
+  .bar-fill-rob { background: #00694E; height: 100%; }
+  .bar-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
   footer { text-align: center; font-size: 0.85rem; color: #4E665E; padding: 1rem; border-top: 3px solid var(--ou-green); background: var(--ou-white); }
 </style>
 </head>
@@ -71,8 +84,8 @@
     <div class="status" id="status">Loading WebAssembly module...</div>
 
     <div class="presets">
-      <button class="preset-btn" data-preset="ols">OLS &amp; Asymptotics</button>
-      <button class="preset-btn" data-preset="het">Heteroskedasticity + HC1</button>
+      <button class="preset-btn" data-preset="ols">OLS &amp; Asymptotics (&gamma;=0)</button>
+      <button class="preset-btn" data-preset="het">Heteroskedasticity + HC1 (&gamma;=4)</button>
       <button class="preset-btn" data-preset="ovb">Omitted Variable Bias</button>
       <button class="preset-btn" data-preset="ivweak">Weak vs Strong IV</button>
       <button class="preset-btn" data-preset="panel">Panel FE vs Pooled</button>
@@ -84,7 +97,7 @@
     <div class="form">
       <label>Model / DGP
         <select id="model">
-          <option value="0">OLS (Homoskedastic)</option>
+          <option value="0">OLS (Homoskedastic, &gamma; = 0)</option>
           <option value="1">Heteroskedasticity + Robust HC1 SE</option>
           <option value="6">Omitted Variable Bias (Short vs Long)</option>
           <option value="2">IV / 2SLS (Endogeneity &amp; Weak Instruments)</option>
@@ -93,14 +106,14 @@
           <option value="5">Probit Credit Default (MLE + AME)</option>
         </select>
       </label>
-      <label><span id="nLabel">N (sample size)</span><input id="n" type="number" value="30" min="2" step="1"></label>
-      <label>Replications<input id="reps" type="number" value="10000" min="1" step="1"></label>
+      <label><span id="nLabel">N (sample size)</span><input id="n" type="number" value="50" min="2" step="1"></label>
+      <label>Replications (R)<input id="reps" type="number" value="10000" min="1" step="1"></label>
       <label><span id="beta0Label">True &beta;<sub>0</sub> (intercept)</span><input id="beta0" type="number" value="1.0" step="0.1"></label>
       <label>True &beta;<sub>1</sub> (slope)<input id="beta1" type="number" value="0.5" step="0.1"></label>
       <label>Seed<input id="seed" type="number" value="42" step="1"></label>
 
-      <label id="wrapP1" style="display:none"><span id="p1Label"></span><input id="p1" type="number" value="0.5" step="0.1"></label>
-      <label id="wrapP2" style="display:none"><span id="p2Label"></span><input id="p2" type="number" value="0.5" step="0.1"></label>
+      <label id="wrapP1" style="display:none"><span id="p1Label"></span><input id="p1" type="number" value="4.0" step="0.5"></label>
+      <label id="wrapP2" style="display:none"><span id="p2Label"></span><input id="p2" type="number" value="0.8" step="0.1"></label>
       <label id="wrapT" style="display:none">T (Panel periods)<input id="tperiods" type="number" value="5" min="2" step="1"></label>
     </div>
 
@@ -116,7 +129,7 @@
 
   <div id="gridWrap" class="grid2 single">
     <div class="card" id="histCard">
-      <h2>2. Sampling Distribution of &beta;&#770;<sub>1</sub></h2>
+      <h2>2. Sampling Distribution of Estimated &beta;<sub>1</sub> (&beta;&#770;<sub>1</sub>)</h2>
       <canvas id="histCanvas" width="460" height="260"></canvas>
       <div class="note" id="histNote">Run a simulation to see the distribution across replications.</div>
     </div>
@@ -129,9 +142,29 @@
   </div>
 
   <div class="card">
-    <h2>4. Simulation Results</h2>
+    <h2>4. Simulation Results (Grouped &amp; Labeled)</h2>
+    <div class="active-badge" id="activeBadge">Active Configuration: —</div>
+    <div class="se-bars" id="seBars" style="display:none">
+      <h3>Standard Error Comparison (vs. Actual Empirical SD)</h3>
+      <div class="bar-row">
+        <div>Empirical SD <span class="subnote">Actual spread of &beta;&#770;<sub>1</sub> across simulations</span></div>
+        <div class="bar-track"><div class="bar-fill-emp" id="barEmp"></div></div>
+        <div class="bar-val" id="valEmp">—</div>
+      </div>
+      <div class="bar-row">
+        <div>Avg Classical SE <span class="subnote">Textbook OLS SE (assumes constant variance)</span></div>
+        <div class="bar-track"><div class="bar-fill-cls" id="barCls"></div></div>
+        <div class="bar-val" id="valCls">—</div>
+      </div>
+      <div class="bar-row">
+        <div>Avg Robust HC1 SE <span class="subnote">White / heteroskedasticity-robust SE</span></div>
+        <div class="bar-track"><div class="bar-fill-rob" id="barRob"></div></div>
+        <div class="bar-val" id="valRob">—</div>
+      </div>
+    </div>
+
     <table id="resultsTable">
-      <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+      <thead><tr><th>Metric</th><th style="text-align:right">Value</th></tr></thead>
       <tbody id="resultsBody"><tr><td colspan="2">Run a simulation first.</td></tr></tbody>
     </table>
   </div>
@@ -168,11 +201,13 @@ var diagEl = document.getElementById('diag');
 var sweepBtn = document.getElementById('sweepBtn');
 var convCard = document.getElementById('convCard');
 var gridWrap = document.getElementById('gridWrap');
+var activeBadge = document.getElementById('activeBadge');
+var seBars = document.getElementById('seBars');
 
 var MODEL_META = {
   0: {
-    formula: 'y = \u03b2\u2080 + \u03b2\u2081x + \u03b5,   \u03b5 ~ N(0, 1),   x ~ N(0, 1)',
-    hint: 'Classical OLS: unbiased, consistent. Check 95% CI coverage (~95%) and test size (~5% when true \u03b2\u2081 = 0).',
+    formula: 'y = \u03b2\u2080 + \u03b2\u2081x + \u03b5,   \u03b5 ~ N(0, 1),   x ~ N(0, 1)   [Homoskedastic: \u03b3 = 0]',
+    hint: 'Classical OLS: unbiased and consistent. Empirical SD matches Classical SE, and 95% CI coverage is ~95%.',
     showP1: false, showP2: false, showT: false,
     p1Label: '', p2Label: '',
     nLabel: 'N (sample size)',
@@ -180,10 +215,10 @@ var MODEL_META = {
     defaults: { n: 50, reps: 10000, b0: 1.0, b1: 0.5, p1: 0, p2: 0, t: 5, seed: 42 }
   },
   1: {
-    formula: 'y = \u03b2\u2080 + \u03b2\u2081x + \u03b5,   \u03b5 ~ N(0, 1 + \u03b3x\u00b2)',
-    hint: 'Heteroskedasticity: classical SE is too small and 95% CI coverage drops. Robust HC1 SE restores coverage.',
+    formula: 'y = \u03b2\u2080 + \u03b2\u2081x + \u03b5,   \u03b5 ~ N(0, 1 + \u03b3x\u00b2)   [Heteroskedastic when \u03b3 > 0]',
+    hint: 'When \u03b3 > 0: Classical SE is TOO SMALL compared to Empirical SD, and Classical 95% coverage drops below 95%. Robust HC1 SE matches Empirical SD and restores ~95% coverage.',
     showP1: true, showP2: false, showT: false,
-    p1Label: '\u03b3 (Heteroskedasticity strength; 0 = homoskedastic)',
+    p1Label: '\u03b3 (Heteroskedasticity strength; 0 = OFF / Homoskedastic, 4 = Strong)',
     p2Label: '',
     nLabel: 'N (sample size)',
     b0Label: 'True \u03b2\u2080 (intercept)',
@@ -302,7 +337,7 @@ function getInputs() {
   var m = parseInt(modelEl.value, 10);
   var inp = {
     model_id: m,
-    n: Math.max(2, parseInt(nEl.value, 10) || 30),
+    n: Math.max(2, parseInt(nEl.value, 10) || 50),
     reps: Math.max(1, parseInt(repsEl.value, 10) || 10000),
     t_periods: Math.max(2, parseInt(tEl.value, 10) || 5),
     beta0: parseFloat(beta0El.value),
@@ -385,8 +420,7 @@ function drawHistogram(res) {
   document.getElementById('histNote').innerHTML =
     'Red dashed = True \u03b2\u2081 (' + res.beta1_true.toFixed(3) +
     ') &middot; Gold = Estimated \u03b2\u2081 (\u03b2\u0302\u2081) (' + res.mean_b1.toFixed(4) +
-    ') &middot; SD = ' + res.sd_b1.toFixed(4) +
-    ' &middot; MC SE of bias = ' + (res.mc_se_bias || 0).toFixed(5);
+    ') &middot; Empirical SD = ' + res.sd_b1.toFixed(4);
 }
 
 function drawConvergence(sweep) {
@@ -449,7 +483,22 @@ function drawConvergence(sweep) {
 
   ctx.fillText(maxY.toFixed(3), 6, padT + 8);
   document.getElementById('convNote').innerHTML =
-    'Green = RMSE &middot; Gold = |Bias|. As N &rarr; &infin;, RMSE shrinks toward 0 when consistent. Persistent |Bias| &gt; 0 signals omitted variable or endogeneity bias.';
+    'Green = RMSE &middot; Gold = |Bias|. As N &rarr; &infin;, RMSE shrinks toward 0 when consistent.';
+}
+
+function updateSEBars(res, inp) {
+  if (res.model_id !== 0 && res.model_id !== 1) {
+    seBars.style.display = 'none';
+    return;
+  }
+  seBars.style.display = 'block';
+  var maxVal = Math.max(res.sd_b1, res.mean_se_classic, res.mean_se_robust, 0.001) * 1.15;
+  document.getElementById('barEmp').style.width = (100 * res.sd_b1 / maxVal) + '%';
+  document.getElementById('barCls').style.width = (100 * res.mean_se_classic / maxVal) + '%';
+  document.getElementById('barRob').style.width = (100 * res.mean_se_robust / maxVal) + '%';
+  document.getElementById('valEmp').textContent = res.sd_b1.toFixed(5);
+  document.getElementById('valCls').textContent = res.mean_se_classic.toFixed(5);
+  document.getElementById('valRob').textContent = res.mean_se_robust.toFixed(5);
 }
 
 function showDiag(inp, res) {
@@ -459,60 +508,46 @@ function showDiag(inp, res) {
 
   if (m === 0) {
     var cov = res.coverage_classic;
-    msg = 'OLS 95% CI coverage = ' + (cov * 100).toFixed(1) + '%. ';
-    if (cov >= 0.93 && cov <= 0.97) msg += 'Close to nominal 95%. ';
-    else { msg += 'Deviation from 95% (check N/seed). '; cls = 'warn'; }
-    if (Math.abs(inp.beta1) < 1e-9) {
-      msg += 'Test size (H\u2080: \u03b2\u2081 = 0) = ' + (res.rejection_rate * 100).toFixed(1) + '% (nominal 5%).';
-    } else {
-      msg += 'Power (reject H\u2080: \u03b2\u2081 = 0) = ' + (res.rejection_rate * 100).toFixed(1) + '%.';
-    }
+    msg = 'OLS Homoskedastic (\u03b3 = 0): Empirical SD = ' + res.sd_b1.toFixed(4) +
+      ', Classical SE = ' + res.mean_se_classic.toFixed(4) +
+      ', Robust HC1 SE = ' + res.mean_se_robust.toFixed(4) + '. ';
+    if (cov >= 0.93 && cov <= 0.97) msg += 'Classical 95% CI coverage = ' + (cov * 100).toFixed(1) + '% (close to nominal 95%).';
+    else { msg += 'Coverage = ' + (cov * 100).toFixed(1) + '%.'; cls = 'warn'; }
   } else if (m === 1) {
     var cc = res.coverage_classic, cr = res.coverage_robust;
-    msg = 'Classical 95% coverage = ' + (cc * 100).toFixed(1) + '%; Robust HC1 coverage = ' + (cr * 100).toFixed(1) + '%. ';
-    if (cr > cc + 0.02) {
-      msg += 'Heteroskedasticity distorts classical inference; HC1 restores valid coverage.';
-      cls = 'warn';
-    } else if (Math.abs(inp.param1) < 1e-9) {
-      msg += '\u03b3 = 0 (homoskedastic): classical and robust SEs agree.';
+    if (Math.abs(inp.param1) < 1e-9) {
+      msg = '\u03b3 = 0 (Homoskedastic): Classical SE (' + res.mean_se_classic.toFixed(4) +
+        ') and Robust HC1 SE (' + res.mean_se_robust.toFixed(4) +
+        ') are similar and both close to Empirical SD (' + res.sd_b1.toFixed(4) + ').';
+      cls = 'ok';
     } else {
-      msg += 'Robust and classical coverage are close at this N/\u03b3.';
+      msg = 'Heteroskedastic (\u03b3 = ' + inp.param1.toFixed(1) + '): Empirical SD = ' + res.sd_b1.toFixed(4) +
+        ', but Classical SE = ' + res.mean_se_classic.toFixed(4) + ' (too small!). ';
+      msg += 'Classical 95% coverage = ' + (cc * 100).toFixed(1) + '% vs Robust HC1 coverage = ' + (cr * 100).toFixed(1) + '%. ';
+      if (cr > cc + 0.02) {
+        msg += 'HC1 Robust SE (' + res.mean_se_robust.toFixed(4) + ') fixes inference.';
+        cls = 'warn';
+      } else {
+        msg += 'Increase \u03b3 or N to make the distortion sharper.';
+        cls = 'warn';
+      }
     }
   } else if (m === 6) {
     msg = 'Theoretical OVB = \u03b2\u2082\u03c1 = ' + res.theoretical_ovb.toFixed(3) + '. ';
-    msg += 'Short regression bias = ' + res.short_bias.toFixed(3) + '; Long regression bias = ' + res.long_bias.toFixed(3) + '. ';
-    if (Math.abs(res.short_bias) > 0.15 && Math.abs(res.long_bias) < 0.08) {
-      msg += 'Omitted variable bias confirmed: bias does NOT vanish as N grows until x\u2082 is included.';
-      cls = 'bad';
-    }
+    msg += 'Short regression bias = ' + res.short_bias.toFixed(3) + '; Long regression bias = ' + res.long_bias.toFixed(3) + '.';
+    cls = 'bad';
   } else if (m === 2) {
-    msg = 'OLS bias = ' + res.ols_bias.toFixed(3) + '; IV bias = ' + res.iv_bias.toFixed(3) + '. ';
-    msg += 'First-stage F = ' + res.mean_first_stage_F.toFixed(1) + '. ';
-    if (res.mean_first_stage_F < 10) {
-      msg += 'Weak instrument (F < 10): IV bias and coverage can break down.';
-      cls = 'bad';
-    } else if (Math.abs(res.ols_bias) > 0.2 && Math.abs(res.iv_bias) < 0.08) {
-      msg += 'Strong instrument: IV removes the endogeneity bias that persists in OLS.';
-      cls = 'ok';
-    }
+    msg = 'OLS bias = ' + res.ols_bias.toFixed(3) + '; IV bias = ' + res.iv_bias.toFixed(3) +
+      '. First-stage F = ' + res.mean_first_stage_F.toFixed(1) + '.';
+    cls = (res.mean_first_stage_F < 10) ? 'bad' : 'ok';
   } else if (m === 3) {
-    msg = 'Pooled OLS bias = ' + res.pooled_bias.toFixed(3) + '; FE bias = ' + res.fe_bias.toFixed(3) + '. ';
-    if (Math.abs(res.pooled_bias) > 0.15 && Math.abs(res.fe_bias) < 0.08) {
-      msg += 'Correlated unobserved effects bias Pooled OLS; FE removes the bias.';
-      cls = 'ok';
-    } else {
-      msg += 'FE and Pooled biases are similar at this \u03c1_FE.';
-      cls = 'warn';
-    }
+    msg = 'Pooled OLS bias = ' + res.pooled_bias.toFixed(3) + '; FE bias = ' + res.fe_bias.toFixed(3) + '.';
+    cls = 'ok';
   } else if (m === 4 || m === 5) {
     var name = (m === 5) ? 'Probit' : 'Logit';
-    msg = name + ' MLE convergence = ' + (res.convergence_rate * 100).toFixed(1) + '%. ';
-    msg += 'Estimated \u03b2\u2081 bias = ' + res.bias_b1.toFixed(3) + '. ';
-    msg += 'AME true = ' + res.ame_true.toFixed(4) + ', AME est = ' + res.ame_est.toFixed(4) + ', AME bias = ' + res.ame_bias.toFixed(4) + '. ';
-    if (res.convergence_rate < 0.85) {
-      msg += 'Low convergence: rare events / separation at this N and \u03b2\u2080.';
-      cls = 'bad';
-    }
+    msg = name + ' convergence = ' + (res.convergence_rate * 100).toFixed(1) + '%. ';
+    msg += 'True AME = ' + res.ame_true.toFixed(4) + ', Est AME = ' + res.ame_est.toFixed(4) + '.';
+    cls = (res.convergence_rate < 0.85) ? 'bad' : 'ok';
   }
 
   diagEl.className = 'diag ' + cls;
@@ -520,48 +555,82 @@ function showDiag(inp, res) {
   diagEl.textContent = msg;
 }
 
-function renderResults(res) {
+function renderResults(res, inp) {
   var rows = [];
-  function add(k, v) { rows.push('<tr><td>' + k + '</td><td>' + v + '</td></tr>'); }
+  function section(title) {
+    rows.push('<tr class="section-row"><td colspan="2">' + title + '</td></tr>');
+  }
+  function add(k, v, sub) {
+    rows.push('<tr><td class="metric">' + k + (sub ? '<span class="subnote">' + sub + '</span>' : '') +
+      '</td><td class="val">' + v + '</td></tr>');
+  }
 
-  var names = ['OLS', 'Heteroskedasticity', 'IV/2SLS', 'Panel FE', 'Logit', 'Probit', 'OVB'];
-  add('Model', names[res.model_id] || res.model_id);
-  add('N', res.n);
-  add('Replications', res.reps);
-  add('True &beta;<sub>1</sub>', res.beta1_true.toFixed(4));
-  add('Estimated &beta;<sub>1</sub> (&beta;&#770;<sub>1</sub>)', res.mean_b1.toFixed(6));
-  add('Bias', res.bias_b1.toExponential(3));
-  add('Empirical SD', res.sd_b1.toFixed(6));
-  add('RMSE', res.rmse_b1.toFixed(6));
-  add('MC SE of Bias', (res.mc_se_bias || 0).toFixed(6));
+  var names = ['OLS (Homoskedastic)', 'Heteroskedasticity + Robust HC1', 'IV / 2SLS', 'Panel FE vs Pooled', 'Logit MLE', 'Probit MLE', 'Omitted Variable Bias (OVB)'];
+  var cfgDesc = 'Model: ' + (names[res.model_id] || res.model_id) +
+    ' | N = ' + res.n + ' | R = ' + res.reps + ' | True \u03b2\u2081 = ' + res.beta1_true.toFixed(3);
+  if (res.model_id === 1) cfgDesc += ' | \u03b3 = ' + inp.param1.toFixed(2) + (Math.abs(inp.param1) < 1e-9 ? ' (Homoskedastic)' : ' (Heteroskedastic)');
+  if (res.model_id === 2) cfgDesc += ' | \u03c1 = ' + inp.param1.toFixed(2) + ' | \u03c0\u2081 = ' + inp.param2.toFixed(2);
+  if (res.model_id === 3) cfgDesc += ' | T = ' + inp.t_periods + ' | \u03c1_FE = ' + inp.param1.toFixed(2);
+  if (res.model_id === 6) cfgDesc += ' | \u03c1 = ' + inp.param1.toFixed(2) + ' | \u03b2\u2082 = ' + inp.param2.toFixed(2);
+  activeBadge.textContent = cfgDesc;
 
   if (res.model_id === 0 || res.model_id === 1) {
-    add('Avg Classical SE', res.mean_se_classic.toFixed(6));
-    add('Classical 95% CI Coverage', (res.coverage_classic * 100).toFixed(2) + '%');
-    add('Classical Rejection (H\u2080: \u03b2\u2081=0)', (res.rejection_classic * 100).toFixed(2) + '%');
-    add('Avg Robust HC1 SE', res.mean_se_robust.toFixed(6));
-    add('Robust 95% CI Coverage', (res.coverage_robust * 100).toFixed(2) + '%');
-    add('Robust Rejection (H\u2080: \u03b2\u2081=0)', (res.rejection_robust * 100).toFixed(2) + '%');
+    section('A. Core Estimator & Sampling Variability');
+    add('True \u03b2<sub>1</sub> (planted truth)', res.beta1_true.toFixed(4), 'The true slope in the DGP');
+    add('Estimated \u03b2<sub>1</sub> (\u03b2&#770;<sub>1</sub>)', res.mean_b1.toFixed(6), 'Average of all R estimated slopes');
+    add('Bias', res.bias_b1.toExponential(3), 'Estimated \u03b2\u0302\u2081 minus True \u03b2\u2081');
+    add('Empirical SD', res.sd_b1.toFixed(6), 'Actual spread of \u03b2\u0302\u2081 across simulations');
+    add('RMSE', res.rmse_b1.toFixed(6), 'Root Mean Squared Error around True \u03b2\u2081');
+    add('MC SE of Bias', (res.mc_se_bias || 0).toFixed(6), 'Simulation noise in the Bias number');
+
+    section('B. Standard Error Comparison (Does SE match Empirical SD?)');
+    var clsRatio = res.mean_se_classic / res.sd_b1;
+    var robRatio = res.mean_se_robust / res.sd_b1;
+    add('Avg Classical SE', res.mean_se_classic.toFixed(6),
+      'Textbook OLS SE (assumes constant variance) — ratio to Emp SD = ' + clsRatio.toFixed(2) +
+      (clsRatio < 0.85 ? ' \u26A0\uFE0F Too small' : ' \u2705 Match'));
+    add('Avg Robust HC1 SE', res.mean_se_robust.toFixed(6),
+      'Heteroskedasticity-robust SE — ratio to Emp SD = ' + robRatio.toFixed(2) +
+      (robRatio >= 0.85 && robRatio <= 1.15 ? ' \u2705 Match' : ' \u26A0\uFE0F Check'));
+
+    section('C. Inference: Coverage & Hypothesis Test');
+    add('Classical 95% CI Coverage', (res.coverage_classic * 100).toFixed(2) + '%', 'Target = 95% using Classical SE');
+    add('Robust HC1 95% CI Coverage', (res.coverage_robust * 100).toFixed(2) + '%', 'Target = 95% using Robust HC1 SE');
+    var rejDesc = Math.abs(inp.beta1) < 1e-9 ? 'Test Size under H\u2080: \u03b2\u2081=0 (target ~5%)' : 'Power against H\u2080: \u03b2\u2081=0 (higher is better)';
+    add('Classical Rejection Rate', (res.rejection_classic * 100).toFixed(2) + '%', rejDesc + ' [Classical SE]');
+    add('Robust HC1 Rejection Rate', (res.rejection_robust * 100).toFixed(2) + '%', rejDesc + ' [Robust HC1 SE]');
   } else if (res.model_id === 2) {
-    add('OLS Mean', res.ols_mean.toFixed(6));
+    section('A. Endogenous Regressor: OLS vs IV');
+    add('True \u03b2<sub>1</sub>', res.beta1_true.toFixed(4));
+    add('OLS Mean', res.ols_mean.toFixed(6), 'Biased by endogeneity');
     add('OLS Bias', res.ols_bias.toExponential(3));
     add('OLS RMSE', res.ols_rmse.toFixed(6));
-    add('IV/2SLS Mean', res.iv_mean.toFixed(6));
+    add('IV/2SLS Mean', res.iv_mean.toFixed(6), 'Uses instrument z');
     add('IV/2SLS Bias', res.iv_bias.toExponential(3));
     add('IV/2SLS SD', res.iv_sd.toFixed(6));
     add('IV/2SLS RMSE', res.iv_rmse.toFixed(6));
+    section('B. Instrument Diagnostics & Inference');
+    add('Avg First-Stage F', res.mean_first_stage_F.toFixed(2), 'Rule of thumb: F < 10 = Weak instrument');
     add('IV 95% CI Coverage', (res.iv_coverage * 100).toFixed(2) + '%');
-    add('Avg First-stage F', res.mean_first_stage_F.toFixed(2));
   } else if (res.model_id === 3) {
-    add('Pooled OLS Mean', res.pooled_mean.toFixed(6));
+    section('A. Pooled OLS vs Fixed Effects (Within)');
+    add('True \u03b2<sub>1</sub>', res.beta1_true.toFixed(4));
+    add('Pooled OLS Mean', res.pooled_mean.toFixed(6), 'Ignores individual effect c_i');
     add('Pooled OLS Bias', res.pooled_bias.toExponential(3));
     add('Pooled OLS RMSE', res.pooled_rmse.toFixed(6));
-    add('FE (Within) Mean', res.fe_mean.toFixed(6));
+    add('FE (Within) Mean', res.fe_mean.toFixed(6), 'Removes c_i by demeaning');
     add('FE (Within) Bias', res.fe_bias.toExponential(3));
     add('FE (Within) SD', res.fe_sd.toFixed(6));
     add('FE (Within) RMSE', res.fe_rmse.toFixed(6));
     add('FE 95% CI Coverage', (res.fe_coverage * 100).toFixed(2) + '%');
   } else if (res.model_id === 4 || res.model_id === 5) {
+    section('A. Binary Choice MLE (Credit Default)');
+    add('True \u03b2<sub>1</sub>', res.beta1_true.toFixed(4));
+    add('Estimated \u03b2<sub>1</sub> (\u03b2&#770;<sub>1</sub>)', res.mean_b1.toFixed(6));
+    add('Bias', res.bias_b1.toExponential(3));
+    add('Empirical SD', res.sd_b1.toFixed(6));
+    add('RMSE', res.rmse_b1.toFixed(6));
+    section('B. Convergence & Average Marginal Effect (AME)');
     add('MLE Convergence Rate', (res.convergence_rate * 100).toFixed(2) + '%');
     add('True Avg Default Prob', (res.true_default_rate * 100).toFixed(2) + '%');
     add('Sample Avg Default Rate', (res.est_default_rate * 100).toFixed(2) + '%');
@@ -569,17 +638,21 @@ function renderResults(res) {
     add('Estimated AME', res.ame_est.toFixed(6));
     add('AME Bias', res.ame_bias.toExponential(3));
   } else if (res.model_id === 6) {
-    add('Short (Omitted) Mean', res.short_mean.toFixed(6));
-    add('Short (Omitted) Bias', res.short_bias.toExponential(3));
-    add('Short (Omitted) RMSE', res.short_rmse.toFixed(6));
-    add('Long (Full) Mean', res.long_mean.toFixed(6));
-    add('Long (Full) Bias', res.long_bias.toExponential(3));
-    add('Long (Full) RMSE', res.long_rmse.toFixed(6));
-    add('Theoretical OVB (&beta;<sub>2</sub>&rho;)', res.theoretical_ovb.toFixed(6));
+    section('A. Short (Omitting x\u2082) vs Long (Full Model)');
+    add('True \u03b2<sub>1</sub>', res.beta1_true.toFixed(4));
+    add('Short Regression Mean', res.short_mean.toFixed(6), 'Omits x\u2082 -> biased');
+    add('Short Regression Bias', res.short_bias.toExponential(3));
+    add('Short Regression RMSE', res.short_rmse.toFixed(6));
+    add('Long Regression Mean', res.long_mean.toFixed(6), 'Includes x\u2082 -> unbiased');
+    add('Long Regression Bias', res.long_bias.toExponential(3));
+    add('Long Regression RMSE', res.long_rmse.toFixed(6));
+    section('B. Theory Check');
+    add('Theoretical OVB (\u03b2<sub>2</sub>&rho;)', res.theoretical_ovb.toFixed(6), 'Expected bias in short regression');
     add('Long 95% CI Coverage', (res.coverage * 100).toFixed(2) + '%');
   }
 
   document.getElementById('resultsBody').innerHTML = rows.join('');
+  updateSEBars(res, inp);
 }
 
 function updateHash(inp) {
@@ -620,7 +693,7 @@ function runSimulation() {
   var inp = getInputs();
   var res = callWasm(inp);
   lastResult = res;
-  renderResults(res);
+  renderResults(res, inp);
   drawHistogram(res);
   showDiag(inp, res);
   updateHash(inp);
@@ -660,7 +733,7 @@ sweepBtn.addEventListener('click', function () {
 
   var res = callWasm(base);
   lastResult = res;
-  renderResults(res);
+  renderResults(res, base);
   drawHistogram(res);
   showDiag(base, res);
   updateHash(base);
