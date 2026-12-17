@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'econ-mc-lab-v1';
+﻿const CACHE_NAME = 'econ-mc-lab-v2';
 const ASSETS = ['./', './index.html', './econ_core.js', './econ_core.wasm', './ohio-logo.jpg', './manifest.json'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE_NAME).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
@@ -9,3 +9,4 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
 });
+
