@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -486,31 +486,48 @@ function runPowerStudy() {
 
 function generateCode(inp) {
   var m = inp.model_id;
+  var n = inp.n || 100;
+  var seed = inp.seed || 42;
+  var b0 = inp.beta0, b1 = inp.beta1, p1 = inp.param1, p2 = inp.param2;
+
   if (currentCodeLang === 'stata') {
-    if (m===0||m===1) return 'reg y x\nreg y x, robust\n* Manual HC1 comparison:\nreg y x\npredict ehat, resid';
-    if (m===6) return '* Short vs Long\nreg y x1\nreg y x1 x2';
-    if (m===2) return 'reg y x\nivregress 2sls y (x = z)\nestat first';
-    if (m===3) return 'xtset id t\nreg y x\nxtreg y x, fe vce(cluster id)\nxtreg y x, re';
-    if (m===7) return '* Serial correlation + Newey-West HAC\nreg y x\nnewey y x, lag(4)';
-    if (m===8) return '* DiD\nreg y i.treated##i.post, robust\n* or with panel FE:\nxtset id t\nxtreg y i.post##i.treated, fe vce(cluster id)';
-    return 'logit y x, vce(robust)\nmargins, dydx(x)\nprobit y x, vce(robust)\nmargins, dydx(x)';
+    var stHead = '* Self-contained synthetic DGP matching Econ-MC Lab (N=' + n + ', seed=' + seed + ')\nclear\nset obs ' + n + '\nset seed ' + seed + '\n';
+    if (m===0||m===1) {
+      var g = (m===1 ? p1 : 0);
+      return stHead + 'gen double x = rnormal()\ngen double eps = sqrt(1 + ' + g + '*x^2)*rnormal()\ngen double y = ' + b0 + ' + ' + b1 + '*x + eps\n\n* OLS Classical vs Robust HC1\nreg y x\nreg y x, robust';
+    }
+    if (m===6) return stHead + 'gen double x1 = rnormal()\ngen double x2 = ' + p1 + '*x1 + sqrt(1-(' + p1 + ')^2)*rnormal()\ngen double y = ' + b0 + ' + ' + b1 + '*x1 + ' + p2 + '*x2 + rnormal()\n\n* Short vs Long\nreg y x1\nreg y x1 x2';
+    if (m===2) return stHead + 'gen double z = rnormal()\ngen double v = rnormal()\ngen double u = ' + p1 + '*v + sqrt(1-(' + p1 + ')^2)*rnormal()\ngen double x = 0.5 + ' + p2 + '*z + v\ngen double y = ' + b0 + ' + ' + b1 + '*x + u\n\nreg y x\nivregress 2sls y (x = z)\nestat first';
+    if (m===3) return '* Create panel (N=' + n + ', T=' + (inp.t_periods||5) + ')\nclear\nset seed ' + seed + '\nset obs ' + n + '\ngen id = _n\nexpand ' + (inp.t_periods||5) + '\nby id: gen t = _n\ngen double mu = rnormal()\nby id: replace mu = mu[1]\ngen double ci = ' + p1 + '*mu + sqrt(1-(' + p1 + ')^2)*rnormal()\ngen double x = mu + rnormal()\ngen double y = ' + b0 + ' + ' + b1 + '*x + ci + rnormal()\n\nxtset id t\nreg y x\nxtreg y x, fe vce(cluster id)\nxtreg y x, re';
+    if (m===7) return stHead + 'gen double x = rnormal()\ngen double u = 0\nreplace u = ' + p1 + '*u[_n-1] + rnormal() in 2/' + n + '\ngen double y = ' + b0 + ' + ' + b1 + '*x + u\n\nreg y x\nnewey y x, lag(4)';
+    if (m===8) return '* DiD synthetic data\nclear\nset obs ' + n + '\nset seed ' + seed + '\ngen id = _n\ngen treated = (id <= ' + Math.floor(n/2) + ')\ngen post = mod(id, 2)\ngen double c_i = rnormal()\ngen double y = ' + b0 + ' + ' + p2 + '*treated + 0.5*post + (' + b1 + ' + ' + p1 + ')*treated*post + c_i + rnormal()\n\nreg y i.treated##i.post, robust\nxtset id\nxtreg y i.post##i.treated, fe';
+    return stHead + 'gen double x = rnormal()\ngen double eta = ' + b0 + ' + ' + b1 + '*x\ngen double p = 1/(1+exp(-eta))\ngen double y = (runiform() < p)\n\nlogit y x, vce(robust)\nmargins, dydx(x)\nprobit y x, vce(robust)\nmargins, dydx(x)';
   }
+
   if (currentCodeLang === 'r') {
-    if (m===0||m===1) return 'library(sandwich); library(lmtest)\nmodel <- lm(y ~ x, data=df)\ncoeftest(model)\ncoeftest(model, vcov=vcovHC(model, type="HC1"))';
-    if (m===6) return 'short_fit <- lm(y ~ x1, data=df)\nlong_fit <- lm(y ~ x1 + x2, data=df)\nsummary(short_fit); summary(long_fit)';
-    if (m===2) return 'library(ivreg)\nols <- lm(y ~ x, data=df)\niv <- ivreg(y ~ x | z, data=df)\nsummary(ols, diagnostics=TRUE)\nsummary(iv, diagnostics=TRUE)';
-    if (m===3) return 'library(plm)\npooled <- plm(y ~ x, data=df, model="pooling", index=c("id","t"))\nfe <- plm(y ~ x, data=df, model="within", index=c("id","t"))\nre <- plm(y ~ x, data=df, model="random", index=c("id","t"))\nsummary(pooled); summary(fe); summary(re)';
-    if (m===7) return 'library(sandwich); library(lmtest)\nmodel <- lm(y ~ x, data=df)\ncoeftest(model)\ncoeftest(model, vcov=NeweyWest(model, lag=4, prewhite=FALSE))';
-    if (m===8) return 'library(fixest)\ndid_fit <- feols(y ~ treated*post | id + t, data=df, cluster="id")\nsummary(did_fit)';
-    return 'logit_fit <- glm(y ~ x, data=df, family=binomial("logit"))\nprobit_fit <- glm(y ~ x, data=df, family=binomial("probit"))\nlibrary(margins)\nsummary(margins(logit_fit)); summary(margins(probit_fit))';
+    if (m===0||m===1) {
+      var g = (m===1 ? p1 : 0);
+      return 'library(sandwich)\nlibrary(lmtest)\n\nset.seed(' + seed + ')\nn <- ' + n + '\nx <- rnorm(n)\neps <- sqrt(1 + ' + g + ' * x^2) * rnorm(n)\ny <- ' + b0 + ' + ' + b1 + ' * x + eps\ndf <- data.frame(y = y, x = x)\n\n# If using your own CSV instead:\n# df <- read.csv("your_data.csv")\n\nmodel <- lm(y ~ x, data = df)\ncoeftest(model)                                      # Classical SE\ncoeftest(model, vcov = vcovHC(model, type = "HC1"))  # Robust HC1 SE';
+    }
+    if (m===6) return 'set.seed(' + seed + ')\nn <- ' + n + '\nx1 <- rnorm(n)\nx2 <- ' + p1 + ' * x1 + sqrt(1 - ' + p1 + '^2) * rnorm(n)\ny <- ' + b0 + ' + ' + b1 + ' * x1 + ' + p2 + ' * x2 + rnorm(n)\ndf <- data.frame(y = y, x1 = x1, x2 = x2)\n\nshort_fit <- lm(y ~ x1, data = df)\nlong_fit <- lm(y ~ x1 + x2, data = df)\nsummary(short_fit)\nsummary(long_fit)';
+    if (m===2) return 'library(ivreg)\nset.seed(' + seed + ')\nn <- ' + n + '\nz <- rnorm(n)\nv <- rnorm(n)\nu <- ' + p1 + ' * v + sqrt(1 - ' + p1 + '^2) * rnorm(n)\nx <- 0.5 + ' + p2 + ' * z + v\ny <- ' + b0 + ' + ' + b1 + ' * x + u\ndf <- data.frame(y = y, x = x, z = z)\n\nols <- lm(y ~ x, data = df)\niv <- ivreg(y ~ x | z, data = df)\nsummary(ols, diagnostics = TRUE)\nsummary(iv, diagnostics = TRUE)';
+    if (m===3) return 'library(plm)\nset.seed(' + seed + ')\nN <- ' + n + '; T <- ' + (inp.t_periods||5) + '\nid <- rep(1:N, each = T); tt <- rep(1:T, times = N)\nmu <- rep(rnorm(N), each = T)\nci <- ' + p1 + ' * mu + sqrt(1 - ' + p1 + '^2) * rep(rnorm(N), each = T)\nx <- mu + rnorm(N * T)\ny <- ' + b0 + ' + ' + b1 + ' * x + ci + rnorm(N * T)\ndf <- data.frame(id = id, t = tt, y = y, x = x)\n\npooled <- plm(y ~ x, data = df, model = "pooling", index = c("id", "t"))\nfe <- plm(y ~ x, data = df, model = "within", index = c("id", "t"))\nre <- plm(y ~ x, data = df, model = "random", index = c("id", "t"))\nsummary(pooled)\nsummary(fe)\nsummary(re)';
+    if (m===7) return 'library(sandwich)\nlibrary(lmtest)\nset.seed(' + seed + ')\nn <- ' + n + '\nx <- rnorm(n)\nu <- as.numeric(arima.sim(model = list(ar = ' + p1 + '), n = n))\ny <- ' + b0 + ' + ' + b1 + ' * x + u\ndf <- data.frame(y = y, x = x)\n\nmodel <- lm(y ~ x, data = df)\ncoeftest(model)\ncoeftest(model, vcov = NeweyWest(model, lag = 4, prewhite = FALSE))';
+    if (m===8) return 'library(fixest)\nset.seed(' + seed + ')\nN <- ' + n + '; T <- 2\nid <- rep(1:N, each = T); post <- rep(c(0, 1), times = N)\ntreated <- as.integer(id <= N / 2)\nci <- rep(rnorm(N), each = T)\ny <- ' + b0 + ' + ' + p2 + ' * treated + 0.5 * post + (' + b1 + ' + ' + p1 + ') * treated * post + ci + rnorm(N * T)\ndf <- data.frame(id = id, post = post, treated = treated, y = y)\n\ndid_fit <- feols(y ~ treated * post | id, data = df, cluster = "id")\nsummary(did_fit)';
+    return 'library(margins)\nset.seed(' + seed + ')\nn <- ' + n + '\nx <- rnorm(n)\np <- plogis(' + b0 + ' + ' + b1 + ' * x)\ny <- rbinom(n, 1, p)\ndf <- data.frame(y = y, x = x)\n\nlogit_fit <- glm(y ~ x, data = df, family = binomial("logit"))\nprobit_fit <- glm(y ~ x, data = df, family = binomial("probit"))\nsummary(logit_fit)\nsummary(probit_fit)\nsummary(margins(logit_fit))\nsummary(margins(probit_fit))';
   }
-  if (m===0||m===1) return 'import statsmodels.api as sm\nX = sm.add_constant(df["x"])\nres = sm.OLS(df["y"], X).fit()\nprint(res.summary())\nprint(res.get_robustcov_results(cov_type="HC1").summary())';
-  if (m===6) return 'import statsmodels.formula.api as smf\nprint(smf.ols("y ~ x1", data=df).fit().summary())\nprint(smf.ols("y ~ x1 + x2", data=df).fit().summary())';
-  if (m===2) return 'from linearmodels.iv import IV2SLS\nols = smf.ols("y ~ 1 + x", data=df).fit()\niv = IV2SLS.from_formula("y ~ 1 + [x ~ z]", df).fit()\nprint(ols.summary())\nprint(iv.summary)';
-  if (m===3) return 'from linearmodels.panel import PanelOLS, RandomEffects\npdf = df.set_index(["id","t"])\nfe = PanelOLS.from_formula("y ~ 1 + x + EntityEffects", data=pdf).fit()\nre = RandomEffects.from_formula("y ~ 1 + x", data=pdf).fit()\nprint(fe.summary)\nprint(re.summary)';
-  if (m===7) return 'import statsmodels.api as sm\nX = sm.add_constant(df["x"])\nres = sm.OLS(df["y"], X).fit(cov_type="HAC", cov_kwds={"maxlags":4})\nprint(res.summary())';
-  if (m===8) return 'import statsmodels.formula.api as smf\ndid_fit = smf.ols("y ~ treated * post", data=df).fit(cov_type="cluster", cov_kwds={"groups": df["id"]})\nprint(did_fit.summary())';
-  return 'import statsmodels.api as sm\nX = sm.add_constant(df["x"])\nlogit = sm.Logit(df["y"], X).fit(disp=False)\nprobit = sm.Probit(df["y"], X).fit(disp=False)\nprint(logit.summary())\nprint(probit.summary())\nprint("AME (logit):", (logit.params["x"]*logit.predict(X)*(1-logit.predict(X))).mean())';
+
+  // Python
+  if (m===0||m===1) {
+    var g = (m===1 ? p1 : 0);
+    return 'import numpy as np\nimport pandas as pd\nimport statsmodels.api as sm\n\nnp.random.seed(' + seed + ')\nn = ' + n + '\nx = np.random.randn(n)\neps = np.sqrt(1 + ' + g + ' * x**2) * np.random.randn(n)\ny = ' + b0 + ' + ' + b1 + ' * x + eps\ndf = pd.DataFrame({"y": y, "x": x})\n# Or: df = pd.read_csv("your_data.csv")\n\nX = sm.add_constant(df["x"])\nres = sm.OLS(df["y"], X).fit()\nprint(res.summary())\nprint(res.get_robustcov_results(cov_type="HC1").summary())';
+  }
+  if (m===6) return 'import numpy as np, pandas as pd\nimport statsmodels.formula.api as smf\n\nnp.random.seed(' + seed + ')\nn = ' + n + '\nx1 = np.random.randn(n)\nx2 = ' + p1 + ' * x1 + np.sqrt(1 - ' + p1 + '**2) * np.random.randn(n)\ny = ' + b0 + ' + ' + b1 + ' * x1 + ' + p2 + ' * x2 + np.random.randn(n)\ndf = pd.DataFrame({"y": y, "x1": x1, "x2": x2})\n\nprint(smf.ols("y ~ x1", data=df).fit().summary())\nprint(smf.ols("y ~ x1 + x2", data=df).fit().summary())';
+  if (m===2) return 'import numpy as np, pandas as pd\nfrom linearmodels.iv import IV2SLS\n\nnp.random.seed(' + seed + ')\nn = ' + n + '\nz = np.random.randn(n); v = np.random.randn(n)\nu = ' + p1 + ' * v + np.sqrt(1 - ' + p1 + '**2) * np.random.randn(n)\nx = 0.5 + ' + p2 + ' * z + v\ny = ' + b0 + ' + ' + b1 + ' * x + u\ndf = pd.DataFrame({"y": y, "x": x, "z": z})\n\niv = IV2SLS.from_formula("y ~ 1 + [x ~ z]", df).fit()\nprint(iv.summary)';
+  if (m===3) return 'import numpy as np, pandas as pd\nfrom linearmodels.panel import PanelOLS, RandomEffects\n\nnp.random.seed(' + seed + ')\nN = ' + n + '; T = ' + (inp.t_periods||5) + '\nid = np.repeat(np.arange(1, N+1), T)\ntt = np.tile(np.arange(1, T+1), N)\nmu = np.repeat(np.random.randn(N), T)\nci = ' + p1 + ' * mu + np.sqrt(1 - ' + p1 + '**2) * np.repeat(np.random.randn(N), T)\nx = mu + np.random.randn(N*T)\ny = ' + b0 + ' + ' + b1 + ' * x + ci + np.random.randn(N*T)\ndf = pd.DataFrame({"id": id, "t": tt, "y": y, "x": x}).set_index(["id", "t"])\n\nprint(PanelOLS.from_formula("y ~ 1 + x + EntityEffects", data=df).fit().summary)\nprint(RandomEffects.from_formula("y ~ 1 + x", data=df).fit().summary)';
+  if (m===7) return 'import numpy as np, pandas as pd\nimport statsmodels.api as sm\n\nnp.random.seed(' + seed + ')\nn = ' + n + '\nx = np.random.randn(n)\nu = np.zeros(n)\nfor t in range(1, n):\n    u[t] = ' + p1 + ' * u[t-1] + np.random.randn()\ny = ' + b0 + ' + ' + b1 + ' * x + u\ndf = pd.DataFrame({"y": y, "x": x})\n\nX = sm.add_constant(df["x"])\nres = sm.OLS(df["y"], X).fit(cov_type="HAC", cov_kwds={"maxlags": 4})\nprint(res.summary())';
+  if (m===8) return 'import numpy as np, pandas as pd\nimport statsmodels.formula.api as smf\n\nnp.random.seed(' + seed + ')\nN = ' + n + '; T = 2\nid = np.repeat(np.arange(1, N+1), T)\npost = np.tile([0, 1], N)\ntreated = (id <= N / 2).astype(int)\nci = np.repeat(np.random.randn(N), T)\ny = ' + b0 + ' + ' + p2 + ' * treated + 0.5 * post + (' + b1 + ' + ' + p1 + ') * treated * post + ci + np.random.randn(N*T)\ndf = pd.DataFrame({"id": id, "post": post, "treated": treated, "y": y})\n\ndid_fit = smf.ols("y ~ treated * post", data=df).fit(cov_type="cluster", cov_kwds={"groups": df["id"]})\nprint(did_fit.summary())';
+  return 'import numpy as np, pandas as pd\nimport statsmodels.api as sm\n\nnp.random.seed(' + seed + ')\nn = ' + n + '\nx = np.random.randn(n)\np = 1 / (1 + np.exp(-(' + b0 + ' + ' + b1 + ' * x)))\ny = np.random.binomial(1, p)\ndf = pd.DataFrame({"y": y, "x": x})\n\nX = sm.add_constant(df["x"])\nlogit = sm.Logit(df["y"], X).fit(disp=False)\nprobit = sm.Probit(df["y"], X).fit(disp=False)\nprint(logit.summary())\nprint(probit.summary())';
 }
 function updateCodeCompanion(inp) { document.getElementById('codeBox').textContent = generateCode(inp); }
 
