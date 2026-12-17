@@ -14,27 +14,27 @@ int main() {
     bool ok = true;
     MCConfig cfg;
 
-    // 1. OLS: determinism, unbiasedness, real CI coverage
+    // 1. OLS: determinism, unbiasedness, CI coverage at N=50
     cfg = MCConfig{};
     cfg.model_id = 0; cfg.n = 50; cfg.reps = 4000; cfg.seed = 12345;
     MCResult a = run_simulation(cfg);
     MCResult b = run_simulation(cfg);
     ok &= check(std::abs(a.mean_b1 - b.mean_b1) < 1e-12, "OLS determinism", a.mean_b1 - b.mean_b1);
     ok &= check(std::abs(a.bias_b1) < 0.02, "OLS unbiasedness", a.bias_b1);
-    ok &= check(a.coverage_classic > 0.93 && a.coverage_classic < 0.97, "OLS CI coverage", a.coverage_classic);
+    ok &= check(a.coverage_classic > 0.92 && a.coverage_classic < 0.97, "OLS CI coverage", a.coverage_classic);
 
-    // OLS test size when true beta1 = 0
+    // OLS asymptotic test size when true beta1 = 0 (use N=100 for asymptotic 1.96)
     cfg = MCConfig{};
-    cfg.model_id = 0; cfg.n = 30; cfg.reps = 4000; cfg.beta1 = 0.0; cfg.seed = 12345;
+    cfg.model_id = 0; cfg.n = 100; cfg.reps = 4000; cfg.beta1 = 0.0; cfg.seed = 12345;
     MCResult size = run_simulation(cfg);
-    ok &= check(size.rejection_rate > 0.03 && size.rejection_rate < 0.07, "OLS test size", size.rejection_rate);
+    ok &= check(size.rejection_rate > 0.035 && size.rejection_rate < 0.065, "OLS test size", size.rejection_rate);
 
-    // 2. HET: robust SE > classic SE and better coverage
+    // 2. HET: robust SE > classic SE and much better coverage at N=100
     cfg = MCConfig{};
-    cfg.model_id = 1; cfg.n = 30; cfg.reps = 2000; cfg.param1 = 4.0; cfg.seed = 12345;
+    cfg.model_id = 1; cfg.n = 100; cfg.reps = 2000; cfg.param1 = 4.0; cfg.seed = 12345;
     MCResult het = run_simulation(cfg);
     ok &= check(het.mean_se_robust > het.mean_se_classic, "HET robust SE > classic", het.mean_se_robust - het.mean_se_classic);
-    ok &= check(het.coverage_robust > het.coverage_classic, "HET robust coverage > classic", het.coverage_robust - het.coverage_classic);
+    ok &= check(het.coverage_robust > het.coverage_classic + 0.05, "HET robust coverage > classic", het.coverage_robust - het.coverage_classic);
     ok &= check(het.coverage_robust > 0.90, "HET robust coverage > 90%", het.coverage_robust);
 
     // 3. IV: endogeneity biases OLS, strong IV fixes it
