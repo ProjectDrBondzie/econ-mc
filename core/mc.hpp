@@ -4,14 +4,14 @@
 #include <vector>
 
 struct MCConfig {
-    int model_id = 0; // 0=OLS, 1=HET, 2=IV, 3=PANEL, 4=LOGIT, 5=PROBIT, 6=OVB
+    int model_id = 0; // 0=OLS,1=HET,2=IV,3=PANEL,4=LOGIT,5=PROBIT,6=OVB,7=AR1_HAC,8=DID
     int n = 30;
     int reps = 10000;
     int t_periods = 5;
     double beta0 = 1.0;
     double beta1 = 0.5;
-    double param1 = 0.0; // HET: gamma | IV: rho | PANEL: rho_fe | OVB: rho(x1,x2)
-    double param2 = 0.5; // IV: pi1 | OVB: beta2 (omitted coef)
+    double param1 = 0.0; // HET:gamma | IV:rho | PANEL:rho_FE | OVB:rho | AR1:rho_ar | DID:delta
+    double param2 = 0.0; // IV:pi1 | OVB:beta2 | AR1:hac_lag(0=auto) | DID:gamma_diff
     uint64_t seed = 42;
 };
 
@@ -36,6 +36,7 @@ struct MCResult {
     double coverage_robust = 0.0;
     double rejection_classic = 0.0;
     double rejection_robust = 0.0;
+    int hac_lag_used = 0;
 
     double ols_mean = 0.0;
     double ols_bias = 0.0;
@@ -56,6 +57,12 @@ struct MCResult {
     double fe_rmse = 0.0;
     double fe_coverage = 0.0;
 
+    double re_mean = 0.0;
+    double re_bias = 0.0;
+    double re_sd = 0.0;
+    double re_rmse = 0.0;
+    double re_coverage = 0.0;
+
     double short_mean = 0.0;
     double short_bias = 0.0;
     double short_sd = 0.0;
@@ -65,6 +72,16 @@ struct MCResult {
     double long_sd = 0.0;
     double long_rmse = 0.0;
     double theoretical_ovb = 0.0;
+
+    double naive_mean = 0.0;
+    double naive_bias = 0.0;
+    double naive_rmse = 0.0;
+    double did_mean = 0.0;
+    double did_bias = 0.0;
+    double did_sd = 0.0;
+    double did_rmse = 0.0;
+    double did_coverage = 0.0;
+    double trend_violation = 0.0;
 
     double convergence_rate = 1.0;
     double true_default_rate = 0.0;

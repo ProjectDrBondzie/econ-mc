@@ -1,0 +1,15 @@
+﻿{
+  "name": "Econ-MC Lab | Ohio University",
+  "short_name": "Econ-MC Lab",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F4F7F6",
+  "theme_color": "#0B3B2C",
+  "icons": [
+    {
+      "src": "ohio-logo.jpg",
+      "sizes": "192x192",
+      "type": "image/jpeg"
+    }
+  ]
+}

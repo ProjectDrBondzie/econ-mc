@@ -7,9 +7,7 @@
 
 extern "C" {
 
-static double finite_or_zero(double v) {
-    return std::isfinite(v) ? v : 0.0;
-}
+static double finite_or_zero(double v) { return std::isfinite(v) ? v : 0.0; }
 
 EMSCRIPTEN_KEEPALIVE
 const char* run_simulation_json(
@@ -18,13 +16,9 @@ const char* run_simulation_json(
 ) {
     MCConfig cfg;
     cfg.model_id = model_id;
-    cfg.n = n;
-    cfg.reps = reps;
-    cfg.t_periods = t_periods;
-    cfg.beta0 = beta0;
-    cfg.beta1 = beta1;
-    cfg.param1 = param1;
-    cfg.param2 = param2;
+    cfg.n = n; cfg.reps = reps; cfg.t_periods = t_periods;
+    cfg.beta0 = beta0; cfg.beta1 = beta1;
+    cfg.param1 = param1; cfg.param2 = param2;
     cfg.seed = static_cast<uint64_t>(seed);
 
     MCResult res = run_simulation(cfg);
@@ -51,6 +45,7 @@ const char* run_simulation_json(
         << ",\"coverage_robust\":" << f(res.coverage_robust)
         << ",\"rejection_classic\":" << f(res.rejection_classic)
         << ",\"rejection_robust\":" << f(res.rejection_robust)
+        << ",\"hac_lag_used\":" << res.hac_lag_used
         << ",\"ols_mean\":" << f(res.ols_mean)
         << ",\"ols_bias\":" << f(res.ols_bias)
         << ",\"ols_rmse\":" << f(res.ols_rmse)
@@ -68,6 +63,11 @@ const char* run_simulation_json(
         << ",\"fe_sd\":" << f(res.fe_sd)
         << ",\"fe_rmse\":" << f(res.fe_rmse)
         << ",\"fe_coverage\":" << f(res.fe_coverage)
+        << ",\"re_mean\":" << f(res.re_mean)
+        << ",\"re_bias\":" << f(res.re_bias)
+        << ",\"re_sd\":" << f(res.re_sd)
+        << ",\"re_rmse\":" << f(res.re_rmse)
+        << ",\"re_coverage\":" << f(res.re_coverage)
         << ",\"short_mean\":" << f(res.short_mean)
         << ",\"short_bias\":" << f(res.short_bias)
         << ",\"short_sd\":" << f(res.short_sd)
@@ -77,6 +77,15 @@ const char* run_simulation_json(
         << ",\"long_sd\":" << f(res.long_sd)
         << ",\"long_rmse\":" << f(res.long_rmse)
         << ",\"theoretical_ovb\":" << f(res.theoretical_ovb)
+        << ",\"naive_mean\":" << f(res.naive_mean)
+        << ",\"naive_bias\":" << f(res.naive_bias)
+        << ",\"naive_rmse\":" << f(res.naive_rmse)
+        << ",\"did_mean\":" << f(res.did_mean)
+        << ",\"did_bias\":" << f(res.did_bias)
+        << ",\"did_sd\":" << f(res.did_sd)
+        << ",\"did_rmse\":" << f(res.did_rmse)
+        << ",\"did_coverage\":" << f(res.did_coverage)
+        << ",\"trend_violation\":" << f(res.trend_violation)
         << ",\"convergence_rate\":" << f(res.convergence_rate)
         << ",\"true_default_rate\":" << f(res.true_default_rate)
         << ",\"est_default_rate\":" << f(res.est_default_rate)
