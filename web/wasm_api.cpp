@@ -1,10 +1,15 @@
 ﻿#include "mc.hpp"
+#include <cmath>
 #include <emscripten/emscripten.h>
 #include <iomanip>
 #include <sstream>
 #include <string>
 
 extern "C" {
+
+static double finite_or_zero(double v) {
+    return std::isfinite(v) ? v : 0.0;
+}
 
 EMSCRIPTEN_KEEPALIVE
 const char* run_simulation_json(
@@ -23,6 +28,7 @@ const char* run_simulation_json(
     cfg.seed = static_cast<uint64_t>(seed);
 
     MCResult res = run_simulation(cfg);
+    auto f = finite_or_zero;
 
     static std::string json;
     std::ostringstream oss;
@@ -31,39 +37,55 @@ const char* run_simulation_json(
         << ",\"n\":" << res.n
         << ",\"reps\":" << res.reps
         << ",\"t_periods\":" << res.t_periods
-        << ",\"beta0_true\":" << res.beta0_true
-        << ",\"beta1_true\":" << res.beta1_true
-        << ",\"mean_b1\":" << res.mean_b1
-        << ",\"bias_b1\":" << res.bias_b1
-        << ",\"sd_b1\":" << res.sd_b1
-        << ",\"rmse_b1\":" << res.rmse_b1
-        << ",\"coverage\":" << res.coverage
-        << ",\"mean_se_classic\":" << res.mean_se_classic
-        << ",\"coverage_classic\":" << res.coverage_classic
-        << ",\"mean_se_robust\":" << res.mean_se_robust
-        << ",\"coverage_robust\":" << res.coverage_robust
-        << ",\"ols_mean\":" << res.ols_mean
-        << ",\"ols_bias\":" << res.ols_bias
-        << ",\"ols_rmse\":" << res.ols_rmse
-        << ",\"iv_mean\":" << res.iv_mean
-        << ",\"iv_bias\":" << res.iv_bias
-        << ",\"iv_sd\":" << res.iv_sd
-        << ",\"iv_rmse\":" << res.iv_rmse
-        << ",\"iv_coverage\":" << res.iv_coverage
-        << ",\"mean_first_stage_F\":" << res.mean_first_stage_F
-        << ",\"pooled_mean\":" << res.pooled_mean
-        << ",\"pooled_bias\":" << res.pooled_bias
-        << ",\"pooled_rmse\":" << res.pooled_rmse
-        << ",\"fe_mean\":" << res.fe_mean
-        << ",\"fe_bias\":" << res.fe_bias
-        << ",\"fe_sd\":" << res.fe_sd
-        << ",\"fe_rmse\":" << res.fe_rmse
-        << ",\"fe_coverage\":" << res.fe_coverage
-        << ",\"convergence_rate\":" << res.convergence_rate
-        << ",\"true_default_rate\":" << res.true_default_rate
-        << ",\"est_default_rate\":" << res.est_default_rate
-        << ",\"hist_min\":" << res.hist_min
-        << ",\"hist_max\":" << res.hist_max
+        << ",\"beta0_true\":" << f(res.beta0_true)
+        << ",\"beta1_true\":" << f(res.beta1_true)
+        << ",\"mean_b1\":" << f(res.mean_b1)
+        << ",\"bias_b1\":" << f(res.bias_b1)
+        << ",\"sd_b1\":" << f(res.sd_b1)
+        << ",\"rmse_b1\":" << f(res.rmse_b1)
+        << ",\"coverage\":" << f(res.coverage)
+        << ",\"rejection_rate\":" << f(res.rejection_rate)
+        << ",\"mean_se_classic\":" << f(res.mean_se_classic)
+        << ",\"coverage_classic\":" << f(res.coverage_classic)
+        << ",\"mean_se_robust\":" << f(res.mean_se_robust)
+        << ",\"coverage_robust\":" << f(res.coverage_robust)
+        << ",\"rejection_classic\":" << f(res.rejection_classic)
+        << ",\"rejection_robust\":" << f(res.rejection_robust)
+        << ",\"ols_mean\":" << f(res.ols_mean)
+        << ",\"ols_bias\":" << f(res.ols_bias)
+        << ",\"ols_rmse\":" << f(res.ols_rmse)
+        << ",\"iv_mean\":" << f(res.iv_mean)
+        << ",\"iv_bias\":" << f(res.iv_bias)
+        << ",\"iv_sd\":" << f(res.iv_sd)
+        << ",\"iv_rmse\":" << f(res.iv_rmse)
+        << ",\"iv_coverage\":" << f(res.iv_coverage)
+        << ",\"mean_first_stage_F\":" << f(res.mean_first_stage_F)
+        << ",\"pooled_mean\":" << f(res.pooled_mean)
+        << ",\"pooled_bias\":" << f(res.pooled_bias)
+        << ",\"pooled_rmse\":" << f(res.pooled_rmse)
+        << ",\"fe_mean\":" << f(res.fe_mean)
+        << ",\"fe_bias\":" << f(res.fe_bias)
+        << ",\"fe_sd\":" << f(res.fe_sd)
+        << ",\"fe_rmse\":" << f(res.fe_rmse)
+        << ",\"fe_coverage\":" << f(res.fe_coverage)
+        << ",\"short_mean\":" << f(res.short_mean)
+        << ",\"short_bias\":" << f(res.short_bias)
+        << ",\"short_sd\":" << f(res.short_sd)
+        << ",\"short_rmse\":" << f(res.short_rmse)
+        << ",\"long_mean\":" << f(res.long_mean)
+        << ",\"long_bias\":" << f(res.long_bias)
+        << ",\"long_sd\":" << f(res.long_sd)
+        << ",\"long_rmse\":" << f(res.long_rmse)
+        << ",\"theoretical_ovb\":" << f(res.theoretical_ovb)
+        << ",\"convergence_rate\":" << f(res.convergence_rate)
+        << ",\"true_default_rate\":" << f(res.true_default_rate)
+        << ",\"est_default_rate\":" << f(res.est_default_rate)
+        << ",\"ame_true\":" << f(res.ame_true)
+        << ",\"ame_est\":" << f(res.ame_est)
+        << ",\"ame_bias\":" << f(res.ame_bias)
+        << ",\"mc_se_bias\":" << f(res.mc_se_bias)
+        << ",\"hist_min\":" << f(res.hist_min)
+        << ",\"hist_max\":" << f(res.hist_max)
         << ",\"hist_counts\":[";
     for (size_t i = 0; i < res.hist_counts.size(); ++i) {
         if (i) oss << ",";

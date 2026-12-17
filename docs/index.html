@@ -21,10 +21,13 @@
   .logo-wrap img { display: block; width: 100%; height: auto; }
   header h1 { margin: 0; font-size: 1.55rem; }
   header p { margin: 0.35rem 0 0; font-size: 0.92rem; color: #CFE7DF; }
-  main { max-width: 960px; margin: 1.5rem auto 2.5rem; padding: 0 1rem; }
+  main { max-width: 1000px; margin: 1.5rem auto 2.5rem; padding: 0 1rem; }
   .card { background: var(--ou-white); border: 1px solid var(--ou-border); border-top: 5px solid var(--ou-green); border-radius: 12px; padding: 1.25rem; box-shadow: 0 6px 20px rgba(11,59,44,0.08); margin-bottom: 1.25rem; }
   .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--ou-dark-green); border-bottom: 1px solid var(--ou-border); padding-bottom: 0.5rem; }
-  .status { font-size: 0.9rem; font-weight: 600; color: var(--ou-green); margin-bottom: 1rem; }
+  .status { font-size: 0.9rem; font-weight: 600; color: var(--ou-green); margin-bottom: 0.8rem; }
+  .presets { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
+  .preset-btn { padding: 0.45rem 0.75rem; font-size: 0.82rem; font-weight: 600; border-radius: 999px; cursor: pointer; border: 1px solid var(--ou-green); background: #E8F2EF; color: var(--ou-dark-green); }
+  .preset-btn:hover { background: var(--ou-green); color: #fff; }
   .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin-bottom: 1rem; }
   label { display: flex; flex-direction: column; font-size: 0.86rem; font-weight: 600; color: var(--ou-dark-green); gap: 0.3rem; }
   input, select { padding: 0.5rem; font-size: 0.98rem; border: 1px solid #B8CCC6; border-radius: 6px; background: #fff; }
@@ -41,9 +44,14 @@
   th { background: var(--ou-dark-green); color: var(--ou-white); text-align: left; }
   tr:nth-child(even) td { background: #F8FBFA; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
-  @media (max-width: 780px) { .grid2 { grid-template-columns: 1fr; } }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
   canvas { width: 100%; height: 260px; background: #FAFDFC; border: 1px solid var(--ou-border); border-radius: 8px; margin-top: 0.5rem; }
   .note { font-size: 0.84rem; color: #3E5A50; margin-top: 0.45rem; line-height: 1.4; }
+  .formula { background: #F0F7F4; border-left: 4px solid var(--ou-green); padding: 0.7rem 0.9rem; border-radius: 6px; font-family: ui-monospace, Consolas, monospace; font-size: 0.92rem; color: var(--ou-dark-green); margin-bottom: 0.9rem; }
+  .diag { display: none; margin-bottom: 1rem; padding: 0.8rem 1rem; border-radius: 8px; font-size: 0.92rem; font-weight: 600; line-height: 1.45; border: 1px solid var(--ou-border); }
+  .diag.ok { background: #E8F6EF; color: #0B4F38; border-left: 5px solid #1E8E5A; }
+  .diag.warn { background: #FFF6E0; color: #6B4E00; border-left: 5px solid var(--ou-gold); }
+  .diag.bad { background: #FDECEC; color: #7A1F1F; border-left: 5px solid #C0392B; }
   footer { text-align: center; font-size: 0.85rem; color: #4E665E; padding: 1rem; border-top: 3px solid var(--ou-green); background: var(--ou-white); }
 </style>
 </head>
@@ -52,31 +60,45 @@
 <header>
   <div class="logo-wrap"><img src="ohio-logo.jpg" alt="Ohio University Logo"></div>
   <h1>Econometric Monte Carlo Lab</h1>
-  <p>OLS &middot; Heteroskedasticity (HC1) &middot; IV/2SLS &middot; Panel FE vs Pooled &middot; Logit MLE</p>
+  <p>OLS &middot; Heteroskedasticity/HC1 &middot; OVB &middot; IV/2SLS &middot; Panel FE &middot; Logit/Probit</p>
 </header>
 
 <main>
   <div class="card">
-    <h2>1. Model &amp; Simulation Settings</h2>
+    <h2>1. Presets &amp; Model Settings</h2>
     <div class="status" id="status">Loading WebAssembly module...</div>
+
+    <div class="presets">
+      <button class="preset-btn" data-preset="ols">OLS &amp; Asymptotics</button>
+      <button class="preset-btn" data-preset="het">Heteroskedasticity + HC1</button>
+      <button class="preset-btn" data-preset="ovb">Omitted Variable Bias</button>
+      <button class="preset-btn" data-preset="ivweak">Weak vs Strong IV</button>
+      <button class="preset-btn" data-preset="panel">Panel FE vs Pooled</button>
+      <button class="preset-btn" data-preset="logit">Rare Credit Default (Logit)</button>
+    </div>
+
+    <div class="formula" id="formulaCard">Loading formula...</div>
+
     <div class="form">
       <label>Model / DGP
         <select id="model">
           <option value="0">OLS (Homoskedastic)</option>
           <option value="1">Heteroskedasticity + Robust HC1 SE</option>
+          <option value="6">Omitted Variable Bias (Short vs Long)</option>
           <option value="2">IV / 2SLS (Endogeneity &amp; Weak Instruments)</option>
           <option value="3">Panel FE vs Pooled OLS</option>
-          <option value="4">Logit Credit Default (MLE)</option>
+          <option value="4">Logit Credit Default (MLE + AME)</option>
+          <option value="5">Probit Credit Default (MLE + AME)</option>
         </select>
       </label>
-      <label><span id="lblN">N (sample size)</span><input id="n" type="number" value="30" min="2" step="1"></label>
+      <label><span id="nLabel">N (sample size)</span><input id="n" type="number" value="30" min="2" step="1"></label>
       <label>Replications<input id="reps" type="number" value="10000" min="1" step="1"></label>
-      <label><span id="lblBeta0">True &beta;<sub>0</sub> (intercept)</span><input id="beta0" type="number" value="1.0" step="0.1"></label>
+      <label><span id="beta0Label">True &beta;<sub>0</sub> (intercept)</span><input id="beta0" type="number" value="1.0" step="0.1"></label>
       <label>True &beta;<sub>1</sub> (slope)<input id="beta1" type="number" value="0.5" step="0.1"></label>
       <label>Seed<input id="seed" type="number" value="42" step="1"></label>
 
-      <label id="wrapP1" style="display:none">&gamma; (Heteroskedasticity)<input id="p1" type="number" value="2.0" step="0.5"></label>
-      <label id="wrapP2" style="display:none">&pi;<sub>1</sub> (Instrument strength)<input id="p2" type="number" value="0.5" step="0.1"></label>
+      <label id="wrapP1" style="display:none"><span id="p1Label"></span><input id="p1" type="number" value="0.5" step="0.1"></label>
+      <label id="wrapP2" style="display:none"><span id="p2Label"></span><input id="p2" type="number" value="0.5" step="0.1"></label>
       <label id="wrapT" style="display:none">T (Panel periods)<input id="tperiods" type="number" value="5" min="2" step="1"></label>
     </div>
 
@@ -88,16 +110,18 @@
     <div class="note" id="modelHint"></div>
   </div>
 
+  <div id="diag" class="diag"></div>
+
   <div class="grid2">
     <div class="card">
       <h2>2. Sampling Distribution of &beta;&#770;<sub>1</sub></h2>
-      <canvas id="histCanvas" width="440" height="260"></canvas>
-      <div class="note" id="histNote">Run a simulation to see the distribution of estimates across replications.</div>
+      <canvas id="histCanvas" width="460" height="260"></canvas>
+      <div class="note" id="histNote">Run a simulation to see the distribution across replications.</div>
     </div>
     <div class="card">
-      <h2>3. Asymptotic Convergence (RMSE &amp; Bias vs N)</h2>
-      <canvas id="convCanvas" width="440" height="260"></canvas>
-      <div class="note" id="convNote">Click "Run Convergence Sweep" to watch RMSE shrink toward zero as N increases.</div>
+      <h2>3. Convergence (RMSE &amp; |Bias| vs N)</h2>
+      <canvas id="convCanvas" width="460" height="260"></canvas>
+      <div class="note" id="convNote">Click "Run Convergence Sweep" to watch precision improve as N grows.</div>
     </div>
   </div>
 
@@ -114,81 +138,159 @@
 
 <script src="econ_core.js"></script>
 <script>
-let Module = null;
-let lastResult = null;
-let lastSweep = null;
+var Module = null;
+var lastResult = null;
+var lastSweep = null;
+var lastInputs = null;
 
-const modelEl = document.getElementById('model');
-const wrapP1 = document.getElementById('wrapP1');
-const wrapP2 = document.getElementById('wrapP2');
-const wrapT = document.getElementById('wrapT');
-const p1El = document.getElementById('p1');
-const p2El = document.getElementById('p2');
-const lblN = document.getElementById('lblN');
-const lblBeta0 = document.getElementById('lblBeta0');
-const modelHint = document.getElementById('modelHint');
+var modelEl = document.getElementById('model');
+var nEl = document.getElementById('n');
+var repsEl = document.getElementById('reps');
+var beta0El = document.getElementById('beta0');
+var beta1El = document.getElementById('beta1');
+var seedEl = document.getElementById('seed');
+var p1El = document.getElementById('p1');
+var p2El = document.getElementById('p2');
+var tEl = document.getElementById('tperiods');
+var wrapP1 = document.getElementById('wrapP1');
+var wrapP2 = document.getElementById('wrapP2');
+var wrapT = document.getElementById('wrapT');
+var p1Label = document.getElementById('p1Label');
+var p2Label = document.getElementById('p2Label');
+var nLabel = document.getElementById('nLabel');
+var beta0Label = document.getElementById('beta0Label');
+var formulaCard = document.getElementById('formulaCard');
+var modelHint = document.getElementById('modelHint');
+var diagEl = document.getElementById('diag');
 
-function updateModelUI() {
-  const m = parseInt(modelEl.value, 10);
-  wrapP1.style.display = 'none';
-  wrapP2.style.display = 'none';
-  wrapT.style.display = 'none';
-  lblN.textContent = 'N (sample size)';
-  lblBeta0.innerHTML = 'True &beta;<sub>0</sub> (intercept)';
+var MODEL_META = {
+  0: {
+    formula: 'y = \u03b2\u2080 + \u03b2\u2081x + \u03b5,   \u03b5 ~ N(0, 1),   x ~ N(0, 1)',
+    hint: 'Classical OLS: unbiased, consistent. Check 95% CI coverage (~95%) and test size (~5% when true \u03b2\u2081 = 0).',
+    showP1: false, showP2: false, showT: false,
+    p1Label: '', p2Label: '',
+    nLabel: 'N (sample size)',
+    b0Label: 'True \u03b2\u2080 (intercept)',
+    defaults: { n: 50, reps: 10000, b0: 1.0, b1: 0.5, p1: 0, p2: 0, t: 5, seed: 42 }
+  },
+  1: {
+    formula: 'y = \u03b2\u2080 + \u03b2\u2081x + \u03b5,   \u03b5 ~ N(0, 1 + \u03b3x\u00b2)',
+    hint: 'Heteroskedasticity: classical SE is too small and 95% CI coverage drops. Robust HC1 SE restores coverage.',
+    showP1: true, showP2: false, showT: false,
+    p1Label: '\u03b3 (Heteroskedasticity strength; 0 = homoskedastic)',
+    p2Label: '',
+    nLabel: 'N (sample size)',
+    b0Label: 'True \u03b2\u2080 (intercept)',
+    defaults: { n: 50, reps: 10000, b0: 1.0, b1: 0.5, p1: 4.0, p2: 0, t: 5, seed: 42 }
+  },
+  6: {
+    formula: 'x\u2081 ~ N(0,1),  x\u2082 = \u03c1x\u2081 + \u221a(1-\u03c1\u00b2)w;   y = \u03b2\u2080 + \u03b2\u2081x\u2081 + \u03b2\u2082x\u2082 + u',
+    hint: 'Omitted Variable Bias: short regression omits x\u2082, so E[\u03b2\u0302\u2081] = \u03b2\u2081 + \u03b2\u2082\u03c1. Bias does NOT vanish as N grows. Long regression is unbiased.',
+    showP1: true, showP2: true, showT: false,
+    p1Label: '\u03c1 (Corr(x\u2081, x\u2082))',
+    p2Label: '\u03b2\u2082 (Omitted variable coef)',
+    nLabel: 'N (sample size)',
+    b0Label: 'True \u03b2\u2080 (intercept)',
+    defaults: { n: 100, reps: 5000, b0: 1.0, b1: 0.5, p1: 0.6, p2: 0.8, t: 5, seed: 42 }
+  },
+  2: {
+    formula: 'x = 0.5 + \u03c0\u2081z + v;   y = \u03b2\u2080 + \u03b2\u2081x + u;   Corr(u, v) = \u03c1',
+    hint: 'Endogeneity (\u03c1 \u2260 0) biases OLS. IV/2SLS removes asymptotic bias with a strong instrument. Weak instruments (\u03c0\u2081 small, First-stage F < 10) cause IV bias and bad coverage.',
+    showP1: true, showP2: true, showT: false,
+    p1Label: '\u03c1 (Endogeneity: Corr(u, v))',
+    p2Label: '\u03c0\u2081 (Instrument strength)',
+    nLabel: 'N (sample size)',
+    b0Label: 'True \u03b2\u2080 (intercept)',
+    defaults: { n: 100, reps: 5000, b0: 1.0, b1: 0.5, p1: 0.8, p2: 0.5, t: 5, seed: 42 }
+  },
+  3: {
+    formula: 'y_it = \u03b2\u2080 + \u03b2\u2081x_it + c_i + u_it;   x_it = \u03bc_i + w_it;   c_i = \u03c1_FE \u03bc_i + ...',
+    hint: 'Panel FE vs Pooled: when \u03c1_FE \u2260 0, Pooled OLS is biased by correlated unobserved effects; FE (Within) is unbiased.',
+    showP1: true, showP2: false, showT: true,
+    p1Label: '\u03c1_FE (Corr(c_i, x_it))',
+    p2Label: '',
+    nLabel: 'N (number of entities)',
+    b0Label: 'True \u03b2\u2080 (intercept)',
+    defaults: { n: 30, reps: 3000, b0: 1.0, b1: 0.5, p1: 0.8, p2: 0, t: 5, seed: 42 }
+  },
+  4: {
+    formula: 'P(y=1 | x) = 1 / (1 + exp(-(\u03b2\u2080 + \u03b2\u2081x))),   x ~ N(0,1)',
+    hint: 'Logit MLE for binary credit default. Try \u03b2\u2080 = -2.5 for rare events. Reports convergence, default rates, and Average Marginal Effect (AME) bias.',
+    showP1: false, showP2: false, showT: false,
+    p1Label: '', p2Label: '',
+    nLabel: 'N (sample size)',
+    b0Label: 'True \u03b2\u2080 (negative = rare defaults)',
+    defaults: { n: 200, reps: 2000, b0: -2.5, b1: 1.0, p1: 0, p2: 0, t: 5, seed: 42 }
+  },
+  5: {
+    formula: 'P(y=1 | x) = \u03a6(\u03b2\u2080 + \u03b2\u2081x),   x ~ N(0,1)',
+    hint: 'Probit MLE for binary credit default. Compare with Logit; reports convergence, default rates, and AME bias.',
+    showP1: false, showP2: false, showT: false,
+    p1Label: '', p2Label: '',
+    nLabel: 'N (sample size)',
+    b0Label: 'True \u03b2\u2080 (negative = rare defaults)',
+    defaults: { n: 200, reps: 2000, b0: -0.5, b1: 1.0, p1: 0, p2: 0, t: 5, seed: 42 }
+  }
+};
 
-  if (m === 1) {
-    wrapP1.style.display = 'flex';
-    wrapP1.firstChild.textContent = '\u03b3 (Heteroskedasticity; 0 = Homoskedastic) ';
-    p1El.value = 2.0;
-    modelHint.textContent = 'Heteroskedastic DGP: Var(e|x) = 1 + gamma * x^2. Compare Classical SE vs Robust HC1 SE and 95% CI coverage.';
-  } else if (m === 2) {
-    wrapP1.style.display = 'flex';
-    wrapP2.style.display = 'flex';
-    wrapP1.firstChild.textContent = '\u03c1 (Endogeneity: corr(u, v)) ';
-    wrapP2.firstChild.textContent = '\u03c0\u2081 (Instrument strength) ';
-    p1El.value = 0.8;
-    p2El.value = 0.5;
-    modelHint.textContent = 'Endogenous x = 0.5 + pi1*z + v; y = b0 + b1*x + u with corr(u,v)=rho. Compare OLS bias vs IV/2SLS and First-stage F.';
-  } else if (m === 3) {
-    wrapP1.style.display = 'flex';
-    wrapT.style.display = 'flex';
-    wrapP1.firstChild.textContent = '\u03c1_FE (corr(c_i, x)) ';
-    lblN.textContent = 'N (number of entities)';
-    p1El.value = 0.8;
-    modelHint.textContent = 'Panel y_it = b0 + b1*x_it + c_i + u_it. When rho_FE != 0, Pooled OLS is biased while Fixed Effects (Within) is unbiased.';
-  } else if (m === 4) {
-    lblBeta0.innerHTML = 'True &beta;<sub>0</sub> (negative = rare defaults)';
-    modelHint.textContent = 'Logit binary default: P(y=1) = 1/(1+exp(-(b0+b1*x))). Try beta0 = -1 or -2.5 for rare credit defaults.';
-  } else {
-    modelHint.textContent = 'Homoskedastic linear regression y = b0 + b1*x + e with e ~ N(0,1). OLS is unbiased; RMSE shrinks as N grows.';
+function updateModelUI(applyDefaults) {
+  var m = parseInt(modelEl.value, 10);
+  var meta = MODEL_META[m] || MODEL_META[0];
+  wrapP1.style.display = meta.showP1 ? 'flex' : 'none';
+  wrapP2.style.display = meta.showP2 ? 'flex' : 'none';
+  wrapT.style.display = meta.showT ? 'flex' : 'none';
+  p1Label.textContent = meta.p1Label;
+  p2Label.textContent = meta.p2Label;
+  nLabel.textContent = meta.nLabel;
+  beta0Label.textContent = meta.b0Label;
+  formulaCard.textContent = meta.formula;
+  modelHint.textContent = meta.hint;
+  if (applyDefaults) {
+    var d = meta.defaults;
+    nEl.value = d.n;
+    repsEl.value = d.reps;
+    beta0El.value = d.b0;
+    beta1El.value = d.b1;
+    seedEl.value = d.seed;
+    p1El.value = d.p1;
+    p2El.value = d.p2;
+    tEl.value = d.t;
   }
 }
-modelEl.addEventListener('change', updateModelUI);
-updateModelUI();
 
-createEconMC().then(m => {
+modelEl.addEventListener('change', function () { updateModelUI(true); });
+updateModelUI(false);
+
+createEconMC().then(function (m) {
   Module = m;
   document.getElementById('status').textContent = 'WebAssembly ready.';
   document.getElementById('runBtn').disabled = false;
   document.getElementById('sweepBtn').disabled = false;
+  parseHashAndRun();
 });
 
 function getInputs() {
-  return {
-    model_id: parseInt(modelEl.value, 10),
-    n: Math.max(2, parseInt(document.getElementById('n').value, 10)),
-    reps: Math.max(1, parseInt(document.getElementById('reps').value, 10)),
-    t_periods: Math.max(2, parseInt(document.getElementById('tperiods').value, 10)),
-    beta0: parseFloat(document.getElementById('beta0').value),
-    beta1: parseFloat(document.getElementById('beta1').value),
-    param1: parseFloat(p1El.value),
-    param2: parseFloat(p2El.value),
-    seed: parseFloat(document.getElementById('seed').value)
+  var m = parseInt(modelEl.value, 10);
+  var inp = {
+    model_id: m,
+    n: Math.max(2, parseInt(nEl.value, 10) || 30),
+    reps: Math.max(1, parseInt(repsEl.value, 10) || 10000),
+    t_periods: Math.max(2, parseInt(tEl.value, 10) || 5),
+    beta0: parseFloat(beta0El.value),
+    beta1: parseFloat(beta1El.value),
+    param1: 0,
+    param2: 0,
+    seed: parseFloat(seedEl.value)
   };
+  if (m === 1) inp.param1 = parseFloat(p1El.value);
+  else if (m === 2) { inp.param1 = parseFloat(p1El.value); inp.param2 = parseFloat(p2El.value); }
+  else if (m === 3) inp.param1 = parseFloat(p1El.value);
+  else if (m === 6) { inp.param1 = parseFloat(p1El.value); inp.param2 = parseFloat(p2El.value); }
+  return inp;
 }
 
 function callWasm(inp) {
-  const ptr = Module._run_simulation_json(
+  var ptr = Module._run_simulation_json(
     inp.model_id, inp.n, inp.reps, inp.t_periods,
     inp.beta0, inp.beta1, inp.param1, inp.param2, inp.seed
   );
@@ -196,18 +298,19 @@ function callWasm(inp) {
 }
 
 function drawHistogram(res) {
-  const c = document.getElementById('histCanvas');
-  const ctx = c.getContext('2d');
-  const W = c.width, H = c.height;
+  var c = document.getElementById('histCanvas');
+  var ctx = c.getContext('2d');
+  var W = c.width, H = c.height;
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = '#FAFDFC';
   ctx.fillRect(0, 0, W, H);
 
-  const counts = res.hist_counts || [];
-  const maxC = Math.max(1, ...counts);
-  const padL = 40, padR = 20, padT = 20, padB = 35;
-  const plotW = W - padL - padR;
-  const plotH = H - padT - padB;
+  var counts = res.hist_counts || [];
+  var maxC = 1;
+  for (var i = 0; i < counts.length; i++) if (counts[i] > maxC) maxC = counts[i];
+  var padL = 40, padR = 20, padT = 20, padB = 35;
+  var plotW = W - padL - padR;
+  var plotH = H - padT - padB;
 
   ctx.strokeStyle = '#B8CCC6';
   ctx.beginPath();
@@ -216,19 +319,18 @@ function drawHistogram(res) {
   ctx.lineTo(W - padR, H - padB);
   ctx.stroke();
 
-  const nBins = counts.length || 25;
-  const bw = plotW / nBins;
-  for (let i = 0; i < counts.length; i++) {
-    const bh = (counts[i] / maxC) * plotH;
+  var nBins = counts.length || 25;
+  var bw = plotW / nBins;
+  for (var k = 0; k < counts.length; k++) {
+    var bh = (counts[k] / maxC) * plotH;
     ctx.fillStyle = '#00694E';
-    ctx.fillRect(padL + i * bw, H - padB - bh, Math.max(1, bw - 1), bh);
+    ctx.fillRect(padL + k * bw, H - padB - bh, Math.max(1, bw - 1), bh);
   }
 
-  const span = (res.hist_max - res.hist_min) || 1;
-  const xOf = v => padL + ((v - res.hist_min) / span) * plotW;
+  var span = (res.hist_max - res.hist_min) || 1;
+  function xOf(v) { return padL + ((v - res.hist_min) / span) * plotW; }
 
-  // True beta1 line (red dashed)
-  const xTrue = Math.max(padL, Math.min(W - padR, xOf(res.beta1_true)));
+  var xTrue = Math.max(padL, Math.min(W - padR, xOf(res.beta1_true)));
   ctx.strokeStyle = '#C0392B';
   ctx.setLineDash([5, 4]);
   ctx.lineWidth = 2;
@@ -238,8 +340,7 @@ function drawHistogram(res) {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Estimated &beta;<sub>1</sub> (&beta;&#770;<sub>1</sub>) line (gold)
-  const xMean = Math.max(padL, Math.min(W - padR, xOf(res.mean_b1)));
+  var xMean = Math.max(padL, Math.min(W - padR, xOf(res.mean_b1)));
   ctx.strokeStyle = '#D4A017';
   ctx.lineWidth = 2;
   ctx.beginPath();
@@ -253,26 +354,30 @@ function drawHistogram(res) {
   ctx.fillText(res.hist_max.toFixed(2), W - padR - 30, H - 12);
 
   document.getElementById('histNote').innerHTML =
-    'Red dashed = True &beta;<sub>1</sub> (' + res.beta1_true.toFixed(3) +
-    ') &middot; Gold = Estimated &beta;<sub>1</sub> (&beta;&#770;<sub>1</sub>) (' + res.mean_b1.toFixed(4) +
-    ') &middot; SD = ' + res.sd_b1.toFixed(4);
+    'Red dashed = True \u03b2\u2081 (' + res.beta1_true.toFixed(3) +
+    ') &middot; Gold = Estimated \u03b2\u2081 (\u03b2\u0302\u2081) (' + res.mean_b1.toFixed(4) +
+    ') &middot; SD = ' + res.sd_b1.toFixed(4) +
+    ' &middot; MC SE of bias = ' + (res.mc_se_bias || 0).toFixed(5);
 }
 
 function drawConvergence(sweep) {
-  const c = document.getElementById('convCanvas');
-  const ctx = c.getContext('2d');
-  const W = c.width, H = c.height;
+  var c = document.getElementById('convCanvas');
+  var ctx = c.getContext('2d');
+  var W = c.width, H = c.height;
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = '#FAFDFC';
   ctx.fillRect(0, 0, W, H);
 
-  const padL = 45, padR = 20, padT = 20, padB = 35;
-  const plotW = W - padL - padR;
-  const plotH = H - padT - padB;
+  var padL = 45, padR = 20, padT = 20, padB = 35;
+  var plotW = W - padL - padR;
+  var plotH = H - padT - padB;
 
-  const rmses = sweep.map(p => p.rmse);
-  const biases = sweep.map(p => Math.abs(p.bias));
-  const maxY = Math.max(0.01, ...rmses, ...biases) * 1.15;
+  var maxY = 0.01;
+  for (var i = 0; i < sweep.length; i++) {
+    if (sweep[i].rmse > maxY) maxY = sweep[i].rmse;
+    if (Math.abs(sweep[i].bias) > maxY) maxY = Math.abs(sweep[i].bias);
+  }
+  maxY *= 1.15;
 
   ctx.strokeStyle = '#B8CCC6';
   ctx.beginPath();
@@ -281,49 +386,115 @@ function drawConvergence(sweep) {
   ctx.lineTo(W - padR, H - padB);
   ctx.stroke();
 
-  const nPts = sweep.length;
-  const xOf = i => padL + (nPts > 1 ? (i / (nPts - 1)) * plotW : plotW / 2);
-  const yOf = v => H - padB - (v / maxY) * plotH;
+  var nPts = sweep.length;
+  function xOf(i) { return padL + (nPts > 1 ? (i / (nPts - 1)) * plotW : plotW / 2); }
+  function yOf(v) { return H - padB - (v / maxY) * plotH; }
 
-  // RMSE curve (green)
   ctx.strokeStyle = '#00694E';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  sweep.forEach((p, i) => {
-    if (i === 0) ctx.moveTo(xOf(i), yOf(p.rmse));
-    else ctx.lineTo(xOf(i), yOf(p.rmse));
-  });
+  for (var i = 0; i < nPts; i++) {
+    if (i === 0) ctx.moveTo(xOf(i), yOf(sweep[i].rmse));
+    else ctx.lineTo(xOf(i), yOf(sweep[i].rmse));
+  }
   ctx.stroke();
 
-  // |Bias| curve (gold)
   ctx.strokeStyle = '#D4A017';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  sweep.forEach((p, i) => {
-    if (i === 0) ctx.moveTo(xOf(i), yOf(Math.abs(p.bias)));
-    else ctx.lineTo(xOf(i), yOf(Math.abs(p.bias)));
-  });
+  for (var j = 0; j < nPts; j++) {
+    if (j === 0) ctx.moveTo(xOf(j), yOf(Math.abs(sweep[j].bias)));
+    else ctx.lineTo(xOf(j), yOf(Math.abs(sweep[j].bias)));
+  }
   ctx.stroke();
 
-  // Points & labels
   ctx.fillStyle = '#1A2B25';
   ctx.font = '11px system-ui';
-  sweep.forEach((p, i) => {
+  for (var k = 0; k < nPts; k++) {
     ctx.fillStyle = '#00694E';
-    ctx.beginPath(); ctx.arc(xOf(i), yOf(p.rmse), 4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillText('N=' + p.n, xOf(i) - 14, H - 12);
-  });
+    ctx.beginPath(); ctx.arc(xOf(k), yOf(sweep[k].rmse), 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText('N=' + sweep[k].n, xOf(k) - 14, H - 12);
+  }
 
   ctx.fillText(maxY.toFixed(3), 6, padT + 8);
   document.getElementById('convNote').innerHTML =
-    'Green = RMSE (shrinks as N grows) &middot; Gold = |Bias|. As N &rarr; &infin;, the estimator converges to the true value.';
+    'Green = RMSE &middot; Gold = |Bias|. As N &rarr; &infin;, RMSE shrinks toward 0 when consistent. Persistent |Bias| &gt; 0 signals omitted variable or endogeneity bias.';
+}
+
+function showDiag(inp, res) {
+  var m = res.model_id;
+  var cls = 'ok';
+  var msg = '';
+
+  if (m === 0) {
+    var cov = res.coverage_classic;
+    msg = 'OLS 95% CI coverage = ' + (cov * 100).toFixed(1) + '%. ';
+    if (cov >= 0.93 && cov <= 0.97) msg += 'Close to nominal 95%. ';
+    else { msg += 'Deviation from 95% (check N/seed). '; cls = 'warn'; }
+    if (Math.abs(inp.beta1) < 1e-9) {
+      msg += 'Test size (H\u2080: \u03b2\u2081 = 0) = ' + (res.rejection_rate * 100).toFixed(1) + '% (nominal 5%).';
+    } else {
+      msg += 'Power (reject H\u2080: \u03b2\u2081 = 0) = ' + (res.rejection_rate * 100).toFixed(1) + '%.';
+    }
+  } else if (m === 1) {
+    var cc = res.coverage_classic, cr = res.coverage_robust;
+    msg = 'Classical 95% coverage = ' + (cc * 100).toFixed(1) + '%; Robust HC1 coverage = ' + (cr * 100).toFixed(1) + '%. ';
+    if (cr > cc + 0.02) {
+      msg += 'Heteroskedasticity distorts classical inference; HC1 restores valid coverage.';
+      cls = 'warn';
+    } else if (Math.abs(inp.param1) < 1e-9) {
+      msg += '\u03b3 = 0 (homoskedastic): classical and robust SEs agree.';
+    } else {
+      msg += 'Robust and classical coverage are close at this N/\u03b3.';
+    }
+  } else if (m === 6) {
+    msg = 'Theoretical OVB = \u03b2\u2082\u03c1 = ' + res.theoretical_ovb.toFixed(3) + '. ';
+    msg += 'Short regression bias = ' + res.short_bias.toFixed(3) + '; Long regression bias = ' + res.long_bias.toFixed(3) + '. ';
+    if (Math.abs(res.short_bias) > 0.15 && Math.abs(res.long_bias) < 0.08) {
+      msg += 'Omitted variable bias confirmed: bias does NOT vanish as N grows until x\u2082 is included.';
+      cls = 'bad';
+    }
+  } else if (m === 2) {
+    msg = 'OLS bias = ' + res.ols_bias.toFixed(3) + '; IV bias = ' + res.iv_bias.toFixed(3) + '. ';
+    msg += 'First-stage F = ' + res.mean_first_stage_F.toFixed(1) + '. ';
+    if (res.mean_first_stage_F < 10) {
+      msg += 'Weak instrument (F < 10): IV bias and coverage can break down.';
+      cls = 'bad';
+    } else if (Math.abs(res.ols_bias) > 0.2 && Math.abs(res.iv_bias) < 0.08) {
+      msg += 'Strong instrument: IV removes the endogeneity bias that persists in OLS.';
+      cls = 'ok';
+    }
+  } else if (m === 3) {
+    msg = 'Pooled OLS bias = ' + res.pooled_bias.toFixed(3) + '; FE bias = ' + res.fe_bias.toFixed(3) + '. ';
+    if (Math.abs(res.pooled_bias) > 0.15 && Math.abs(res.fe_bias) < 0.08) {
+      msg += 'Correlated unobserved effects bias Pooled OLS; FE removes the bias.';
+      cls = 'ok';
+    } else {
+      msg += 'FE and Pooled biases are similar at this \u03c1_FE.';
+      cls = 'warn';
+    }
+  } else if (m === 4 || m === 5) {
+    var name = (m === 5) ? 'Probit' : 'Logit';
+    msg = name + ' MLE convergence = ' + (res.convergence_rate * 100).toFixed(1) + '%. ';
+    msg += 'Estimated \u03b2\u2081 bias = ' + res.bias_b1.toFixed(3) + '. ';
+    msg += 'AME true = ' + res.ame_true.toFixed(4) + ', AME est = ' + res.ame_est.toFixed(4) + ', AME bias = ' + res.ame_bias.toFixed(4) + '. ';
+    if (res.convergence_rate < 0.85) {
+      msg += 'Low convergence: rare events / separation at this N and \u03b2\u2080.';
+      cls = 'bad';
+    }
+  }
+
+  diagEl.className = 'diag ' + cls;
+  diagEl.style.display = 'block';
+  diagEl.textContent = msg;
 }
 
 function renderResults(res) {
-  const rows = [];
-  const add = (k, v) => rows.push('<tr><td>' + k + '</td><td>' + v + '</td></tr>');
+  var rows = [];
+  function add(k, v) { rows.push('<tr><td>' + k + '</td><td>' + v + '</td></tr>'); }
 
-  add('Model ID', res.model_id);
+  var names = ['OLS', 'Heteroskedasticity', 'IV/2SLS', 'Panel FE', 'Logit', 'Probit', 'OVB'];
+  add('Model', names[res.model_id] || res.model_id);
   add('N', res.n);
   add('Replications', res.reps);
   add('True &beta;<sub>1</sub>', res.beta1_true.toFixed(4));
@@ -331,23 +502,27 @@ function renderResults(res) {
   add('Bias', res.bias_b1.toExponential(3));
   add('Empirical SD', res.sd_b1.toFixed(6));
   add('RMSE', res.rmse_b1.toFixed(6));
+  add('MC SE of Bias', (res.mc_se_bias || 0).toFixed(6));
 
-  if (res.model_id === 1) {
+  if (res.model_id === 0 || res.model_id === 1) {
     add('Avg Classical SE', res.mean_se_classic.toFixed(6));
     add('Classical 95% CI Coverage', (res.coverage_classic * 100).toFixed(2) + '%');
+    add('Classical Rejection (H\u2080: \u03b2\u2081=0)', (res.rejection_classic * 100).toFixed(2) + '%');
     add('Avg Robust HC1 SE', res.mean_se_robust.toFixed(6));
     add('Robust 95% CI Coverage', (res.coverage_robust * 100).toFixed(2) + '%');
+    add('Robust Rejection (H\u2080: \u03b2\u2081=0)', (res.rejection_robust * 100).toFixed(2) + '%');
   } else if (res.model_id === 2) {
-    add('OLS Mean (biased)', res.ols_mean.toFixed(6));
+    add('OLS Mean', res.ols_mean.toFixed(6));
     add('OLS Bias', res.ols_bias.toExponential(3));
     add('OLS RMSE', res.ols_rmse.toFixed(6));
     add('IV/2SLS Mean', res.iv_mean.toFixed(6));
     add('IV/2SLS Bias', res.iv_bias.toExponential(3));
+    add('IV/2SLS SD', res.iv_sd.toFixed(6));
     add('IV/2SLS RMSE', res.iv_rmse.toFixed(6));
     add('IV 95% CI Coverage', (res.iv_coverage * 100).toFixed(2) + '%');
-    add('Avg First-Stage F', res.mean_first_stage_F.toFixed(2));
+    add('Avg First-stage F', res.mean_first_stage_F.toFixed(2));
   } else if (res.model_id === 3) {
-    add('Pooled OLS Mean (biased)', res.pooled_mean.toFixed(6));
+    add('Pooled OLS Mean', res.pooled_mean.toFixed(6));
     add('Pooled OLS Bias', res.pooled_bias.toExponential(3));
     add('Pooled OLS RMSE', res.pooled_rmse.toFixed(6));
     add('FE (Within) Mean', res.fe_mean.toFixed(6));
@@ -355,47 +530,110 @@ function renderResults(res) {
     add('FE (Within) SD', res.fe_sd.toFixed(6));
     add('FE (Within) RMSE', res.fe_rmse.toFixed(6));
     add('FE 95% CI Coverage', (res.fe_coverage * 100).toFixed(2) + '%');
-  } else if (res.model_id === 4) {
+  } else if (res.model_id === 4 || res.model_id === 5) {
     add('MLE Convergence Rate', (res.convergence_rate * 100).toFixed(2) + '%');
     add('True Avg Default Prob', (res.true_default_rate * 100).toFixed(2) + '%');
     add('Sample Avg Default Rate', (res.est_default_rate * 100).toFixed(2) + '%');
+    add('True AME', res.ame_true.toFixed(6));
+    add('Estimated AME', res.ame_est.toFixed(6));
+    add('AME Bias', res.ame_bias.toExponential(3));
+  } else if (res.model_id === 6) {
+    add('Short (Omitted) Mean', res.short_mean.toFixed(6));
+    add('Short (Omitted) Bias', res.short_bias.toExponential(3));
+    add('Short (Omitted) RMSE', res.short_rmse.toFixed(6));
+    add('Long (Full) Mean', res.long_mean.toFixed(6));
+    add('Long (Full) Bias', res.long_bias.toExponential(3));
+    add('Long (Full) RMSE', res.long_rmse.toFixed(6));
+    add('Theoretical OVB (&beta;<sub>2</sub>&rho;)', res.theoretical_ovb.toFixed(6));
+    add('Long 95% CI Coverage', (res.coverage * 100).toFixed(2) + '%');
   }
+
   document.getElementById('resultsBody').innerHTML = rows.join('');
 }
 
-document.getElementById('runBtn').addEventListener('click', () => {
+function updateHash(inp) {
+  var h = '#m=' + inp.model_id + '&n=' + inp.n + '&r=' + inp.reps +
+    '&b0=' + inp.beta0 + '&b1=' + inp.beta1 +
+    '&p1=' + inp.param1 + '&p2=' + inp.param2 +
+    '&t=' + inp.t_periods + '&s=' + inp.seed;
+  if (history.replaceState) history.replaceState(null, '', h);
+  else location.hash = h;
+}
+
+function parseHashAndRun() {
+  var h = location.hash || '';
+  if (h.indexOf('#m=') !== 0) return;
+  var parts = h.slice(1).split('&');
+  var map = {};
+  for (var i = 0; i < parts.length; i++) {
+    var kv = parts[i].split('=');
+    if (kv.length === 2) map[kv[0]] = kv[1];
+  }
+  if (!map.m) return;
+  modelEl.value = map.m;
+  updateModelUI(false);
+  if (map.n) nEl.value = map.n;
+  if (map.r) repsEl.value = map.r;
+  if (map.b0) beta0El.value = map.b0;
+  if (map.b1) beta1El.value = map.b1;
+  if (map.p1) p1El.value = map.p1;
+  if (map.p2) p2El.value = map.p2;
+  if (map.t) tEl.value = map.t;
+  if (map.s) seedEl.value = map.s;
+  runSimulation();
+}
+
+function runSimulation() {
   if (!Module) return;
-  const inp = getInputs();
-  const res = callWasm(inp);
+  var inp = getInputs();
+  var res = callWasm(inp);
   lastResult = res;
+  lastInputs = inp;
   renderResults(res);
   drawHistogram(res);
+  showDiag(inp, res);
+  updateHash(inp);
   document.getElementById('csvBtn').disabled = false;
-});
+}
 
-document.getElementById('sweepBtn').addEventListener('click', () => {
+document.getElementById('runBtn').addEventListener('click', runSimulation);
+
+document.getElementById('sweepBtn').addEventListener('click', function () {
   if (!Module) return;
-  const base = getInputs();
-  const Ns = [20, 50, 100, 300, 1000];
-  const sweepReps = Math.min(base.reps, 3000);
-  const sweep = [];
-  for (const nVal of Ns) {
-    const cfg = Object.assign({}, base, { n: nVal, reps: sweepReps });
-    if (base.model_id === 3) cfg.t_periods = base.t_periods;
-    const r = callWasm(cfg);
-    sweep.push({ n: nVal, mean: r.mean_b1, bias: r.bias_b1, rmse: r.rmse_b1 });
+  var base = getInputs();
+  var Ns = [20, 50, 100, 300, 1000];
+  var sweepReps = Math.min(base.reps, 3000);
+  var sweep = [];
+  for (var i = 0; i < Ns.length; i++) {
+    var cfg = {
+      model_id: base.model_id,
+      n: Ns[i],
+      reps: sweepReps,
+      t_periods: base.t_periods,
+      beta0: base.beta0,
+      beta1: base.beta1,
+      param1: base.param1,
+      param2: base.param2,
+      seed: base.seed
+    };
+    var r = callWasm(cfg);
+    sweep.push({ n: Ns[i], mean: r.mean_b1, bias: r.bias_b1, rmse: r.rmse_b1 });
   }
   lastSweep = sweep;
   drawConvergence(sweep);
-  lastResult = callWasm(base);
-  renderResults(lastResult);
-  drawHistogram(lastResult);
+  var res = callWasm(base);
+  lastResult = res;
+  lastInputs = base;
+  renderResults(res);
+  drawHistogram(res);
+  showDiag(base, res);
+  updateHash(base);
   document.getElementById('csvBtn').disabled = false;
 });
 
-document.getElementById('csvBtn').addEventListener('click', () => {
+document.getElementById('csvBtn').addEventListener('click', function () {
   if (!lastResult) return;
-  let lines = ['metric,value'];
+  var lines = ['metric,value'];
   lines.push('model_id,' + lastResult.model_id);
   lines.push('n,' + lastResult.n);
   lines.push('reps,' + lastResult.reps);
@@ -404,20 +642,51 @@ document.getElementById('csvBtn').addEventListener('click', () => {
   lines.push('bias_b1,' + lastResult.bias_b1);
   lines.push('sd_b1,' + lastResult.sd_b1);
   lines.push('rmse_b1,' + lastResult.rmse_b1);
+  lines.push('coverage,' + lastResult.coverage);
+  lines.push('rejection_rate,' + lastResult.rejection_rate);
   if (lastSweep) {
     lines.push('');
     lines.push('sweep_n,sweep_mean,sweep_bias,sweep_rmse');
-    for (const s of lastSweep) {
+    for (var i = 0; i < lastSweep.length; i++) {
+      var s = lastSweep[i];
       lines.push([s.n, s.mean, s.bias, s.rmse].join(','));
     }
   }
-  const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv' });
-  const a = document.createElement('a');
+  var blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv' });
+  var a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = 'econ_mc_full_result.csv';
   a.click();
 });
+
+var PRESETS = {
+  ols:   { m: 0, n: 50,  reps: 10000, b0: 1.0,  b1: 0.5, p1: 0,    p2: 0,    t: 5, s: 42 },
+  het:   { m: 1, n: 50,  reps: 10000, b0: 1.0,  b1: 0.5, p1: 4.0,  p2: 0,    t: 5, s: 42 },
+  ovb:   { m: 6, n: 100, reps: 5000,  b0: 1.0,  b1: 0.5, p1: 0.6,  p2: 0.8,  t: 5, s: 42 },
+  ivweak:{ m: 2, n: 100, reps: 5000,  b0: 1.0,  b1: 0.5, p1: 0.8,  p2: 0.2,  t: 5, s: 42 },
+  panel: { m: 3, n: 30,  reps: 3000,  b0: 1.0,  b1: 0.5, p1: 0.8,  p2: 0,    t: 5, s: 42 },
+  logit: { m: 4, n: 200, reps: 2000,  b0: -2.5, b1: 1.0, p1: 0,    p2: 0,    t: 5, s: 42 }
+};
+
+var presetBtns = document.querySelectorAll('.preset-btn');
+for (var i = 0; i < presetBtns.length; i++) {
+  presetBtns[i].addEventListener('click', function (e) {
+    var key = e.target.getAttribute('data-preset');
+    var p = PRESETS[key];
+    if (!p) return;
+    modelEl.value = String(p.m);
+    updateModelUI(false);
+    nEl.value = p.n;
+    repsEl.value = p.reps;
+    beta0El.value = p.b0;
+    beta1El.value = p.b1;
+    p1El.value = p.p1;
+    p2El.value = p.p2;
+    tEl.value = p.t;
+    seedEl.value = p.s;
+    runSimulation();
+  });
+}
 </script>
 </body>
 </html>
-

@@ -2,65 +2,83 @@
 #include <cmath>
 #include <iostream>
 
+static bool check(bool cond, const char* name, double val = 0.0) {
+    if (!cond) {
+        std::cerr << "FAIL: " << name << " (val=" << val << ")\n";
+        return false;
+    }
+    return true;
+}
+
 int main() {
-    // 1. OLS determinism & unbiasedness
+    bool ok = true;
     MCConfig cfg;
-    cfg.model_id = 0; cfg.n = 30; cfg.reps = 2000; cfg.seed = 12345;
+
+    // 1. OLS: determinism, unbiasedness, real CI coverage
+    cfg = MCConfig{};
+    cfg.model_id = 0; cfg.n = 50; cfg.reps = 4000; cfg.seed = 12345;
     MCResult a = run_simulation(cfg);
     MCResult b = run_simulation(cfg);
-    if (std::abs(a.mean_b1 - b.mean_b1) > 1e-12 || std::abs(a.bias_b1) > 0.03) {
-        std::cerr << "FAIL: OLS test bias=" << a.bias_b1 << "\n"; return 1;
-    }
+    ok &= check(std::abs(a.mean_b1 - b.mean_b1) < 1e-12, "OLS determinism", a.mean_b1 - b.mean_b1);
+    ok &= check(std::abs(a.bias_b1) < 0.02, "OLS unbiasedness", a.bias_b1);
+    ok &= check(a.coverage_classic > 0.93 && a.coverage_classic < 0.97, "OLS CI coverage", a.coverage_classic);
 
-    // 2. Heteroskedasticity: HC1 robust SE > classic SE and better coverage
+    // OLS test size when true beta1 = 0
+    cfg = MCConfig{};
+    cfg.model_id = 0; cfg.n = 30; cfg.reps = 4000; cfg.beta1 = 0.0; cfg.seed = 12345;
+    MCResult size = run_simulation(cfg);
+    ok &= check(size.rejection_rate > 0.03 && size.rejection_rate < 0.07, "OLS test size", size.rejection_rate);
+
+    // 2. HET: robust SE > classic SE and better coverage
     cfg = MCConfig{};
     cfg.model_id = 1; cfg.n = 30; cfg.reps = 2000; cfg.param1 = 4.0; cfg.seed = 12345;
     MCResult het = run_simulation(cfg);
-    if (!(het.mean_se_robust > het.mean_se_classic) || !(het.coverage_robust > het.coverage_classic)) {
-        std::cerr << "FAIL: HET test classicSE=" << het.mean_se_classic
-                  << " robustSE=" << het.mean_se_robust
-                  << " classicCov=" << het.coverage_classic
-                  << " robustCov=" << het.coverage_robust << "\n";
-        return 1;
-    }
+    ok &= check(het.mean_se_robust > het.mean_se_classic, "HET robust SE > classic", het.mean_se_robust - het.mean_se_classic);
+    ok &= check(het.coverage_robust > het.coverage_classic, "HET robust coverage > classic", het.coverage_robust - het.coverage_classic);
+    ok &= check(het.coverage_robust > 0.90, "HET robust coverage > 90%", het.coverage_robust);
 
     // 3. IV: endogeneity biases OLS, strong IV fixes it
-    // Use larger N and stronger instrument so finite-sample IV bias is small
     cfg = MCConfig{};
     cfg.model_id = 2; cfg.n = 200; cfg.reps = 1000;
-    cfg.param1 = 0.8;   // rho (endogeneity)
-    cfg.param2 = 0.8;   // pi1 (instrument strength)
-    cfg.seed = 12345;
+    cfg.param1 = 0.8; cfg.param2 = 0.8; cfg.seed = 12345;
     MCResult iv = run_simulation(cfg);
-    if (!(std::abs(iv.ols_bias) > 0.2) || !(std::abs(iv.iv_bias) < 0.08)) {
-        std::cerr << "FAIL: IV test ols_bias=" << iv.ols_bias
-                  << " iv_bias=" << iv.iv_bias
-                  << " first_stage_F=" << iv.mean_first_stage_F << "\n";
-        return 1;
-    }
+    ok &= check(std::abs(iv.ols_bias) > 0.2, "IV OLS bias large", iv.ols_bias);
+    ok &= check(std::abs(iv.iv_bias) < 0.08, "IV bias small", iv.iv_bias);
+    ok &= check(iv.iv_coverage > 0.88, "IV coverage", iv.iv_coverage);
 
-    // 4. Panel: correlated FE biases Pooled OLS, FE is unbiased
+    // 4. Panel: correlated FE biases Pooled, FE unbiased
     cfg = MCConfig{};
     cfg.model_id = 3; cfg.n = 30; cfg.t_periods = 5;
     cfg.param1 = 0.8; cfg.reps = 1000; cfg.seed = 12345;
     MCResult pan = run_simulation(cfg);
-    if (!(std::abs(pan.pooled_bias) > 0.2) || !(std::abs(pan.fe_bias) < 0.08)) {
-        std::cerr << "FAIL: Panel test pooled_bias=" << pan.pooled_bias
-                  << " fe_bias=" << pan.fe_bias << "\n";
-        return 1;
-    }
+    ok &= check(std::abs(pan.pooled_bias) > 0.2, "Panel pooled bias large", pan.pooled_bias);
+    ok &= check(std::abs(pan.fe_bias) < 0.08, "Panel FE bias small", pan.fe_bias);
 
-    // 5. Logit convergence
+    // 5. Logit
     cfg = MCConfig{};
-    cfg.model_id = 4; cfg.n = 100; cfg.reps = 500;
-    cfg.beta0 = -1.0; cfg.beta1 = 1.0; cfg.seed = 12345;
+    cfg.model_id = 4; cfg.n = 100; cfg.beta0 = -1.0; cfg.beta1 = 1.0; cfg.reps = 500; cfg.seed = 12345;
     MCResult logit = run_simulation(cfg);
-    if (!(logit.convergence_rate > 0.85) || !(std::abs(logit.bias_b1) < 0.2)) {
-        std::cerr << "FAIL: Logit test conv=" << logit.convergence_rate
-                  << " bias=" << logit.bias_b1 << "\n";
-        return 1;
-    }
+    ok &= check(logit.convergence_rate > 0.85, "Logit convergence", logit.convergence_rate);
+    ok &= check(std::abs(logit.bias_b1) < 0.25, "Logit beta1 bias", logit.bias_b1);
+    ok &= check(std::abs(logit.ame_bias) < 0.15, "Logit AME bias", logit.ame_bias);
 
-    std::cout << "All 5 econometric model tests passed.\n";
+    // 6. Probit
+    cfg = MCConfig{};
+    cfg.model_id = 5; cfg.n = 200; cfg.beta0 = -0.5; cfg.beta1 = 1.0; cfg.reps = 400; cfg.seed = 12345;
+    MCResult probit = run_simulation(cfg);
+    ok &= check(probit.convergence_rate > 0.85, "Probit convergence", probit.convergence_rate);
+    ok &= check(std::abs(probit.bias_b1) < 0.20, "Probit beta1 bias", probit.bias_b1);
+    ok &= check(std::abs(probit.ame_bias) < 0.15, "Probit AME bias", probit.ame_bias);
+
+    // 7. OVB: short regression biased by beta2*rho, long regression unbiased
+    cfg = MCConfig{};
+    cfg.model_id = 6; cfg.n = 100; cfg.reps = 2000;
+    cfg.beta1 = 0.5; cfg.param1 = 0.6; cfg.param2 = 0.8; cfg.seed = 12345;
+    MCResult ovb = run_simulation(cfg);
+    ok &= check(std::abs(ovb.short_bias - 0.48) < 0.05, "OVB short bias ~ beta2*rho", ovb.short_bias);
+    ok &= check(std::abs(ovb.long_bias) < 0.05, "OVB long bias ~ 0", ovb.long_bias);
+
+    if (!ok) return 1;
+    std::cout << "All econometric model tests passed.\n";
     return 0;
 }

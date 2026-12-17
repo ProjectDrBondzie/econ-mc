@@ -4,10 +4,20 @@
 #include <fstream>
 #include <iomanip>
 #include <random>
-#include <sstream>
+#include <utility>
 #include <vector>
 
 namespace {
+
+constexpr double PI = 3.14159265358979323846;
+
+inline double norm_pdf(double x) {
+    return std::exp(-0.5 * x * x) / std::sqrt(2.0 * PI);
+}
+
+inline double norm_cdf(double x) {
+    return 0.5 * std::erfc(-x / std::sqrt(2.0));
+}
 
 void fill_histogram(const std::vector<double>& vals, MCResult& res) {
     res.hist_counts.assign(25, 0);
@@ -30,7 +40,7 @@ void summarize_vec(const std::vector<double>& vals, double true_b1,
     if (vals.empty()) return;
     double s = 0.0;
     for (double v : vals) s += v;
-    mean_out = s / vals.size();
+    mean_out = s / static_cast<double>(vals.size());
     double ss = 0.0, mse = 0.0;
     for (double v : vals) {
         double d = v - mean_out;
@@ -38,9 +48,99 @@ void summarize_vec(const std::vector<double>& vals, double true_b1,
         double e = v - true_b1;
         mse += e * e;
     }
-    sd_out = vals.size() > 1 ? std::sqrt(ss / (vals.size() - 1)) : 0.0;
-    rmse_out = std::sqrt(mse / vals.size());
+    sd_out = vals.size() > 1 ? std::sqrt(ss / static_cast<double>(vals.size() - 1)) : 0.0;
+    rmse_out = std::sqrt(mse / static_cast<double>(vals.size()));
     bias_out = mean_out - true_b1;
+}
+
+bool solve3(double A[3][3], double b[3], double x[3]) {
+    double M[3][4];
+    for (int i = 0; i < 3; ++i) {
+        for (int j = 0; j < 3; ++j) M[i][j] = A[i][j];
+        M[i][3] = b[i];
+    }
+    for (int col = 0; col < 3; ++col) {
+        int piv = col;
+        for (int r = col + 1; r < 3; ++r)
+            if (std::abs(M[r][col]) > std::abs(M[piv][col])) piv = r;
+        if (std::abs(M[piv][col]) < 1e-12) return false;
+        if (piv != col)
+            for (int j = col; j < 4; ++j) std::swap(M[col][j], M[piv][j]);
+        double div = M[col][col];
+        for (int j = col; j < 4; ++j) M[col][j] /= div;
+        for (int r = 0; r < 3; ++r) {
+            if (r == col) continue;
+            double f = M[r][col];
+            for (int j = col; j < 4; ++j) M[r][j] -= f * M[col][j];
+        }
+    }
+    for (int i = 0; i < 3; ++i) x[i] = M[i][3];
+    return true;
+}
+
+bool fit_binary_mle(const std::vector<double>& xs, const std::vector<double>& ys,
+                    bool probit, double& b0, double& b1) {
+    b0 = 0.0;
+    b1 = 0.0;
+    const double eps = 1e-10;
+    for (int iter = 0; iter < 40; ++iter) {
+        double g0 = 0.0, g1 = 0.0;
+        double h00 = 0.0, h01 = 0.0, h11 = 0.0;
+        for (size_t i = 0; i < xs.size(); ++i) {
+            double x = xs[i];
+            double y = ys[i];
+            double eta = std::clamp(b0 + b1 * x, -12.0, 12.0);
+            double pc, score, info;
+            if (probit) {
+                double p = norm_cdf(eta);
+                double f = norm_pdf(eta);
+                pc = std::clamp(p, eps, 1.0 - eps);
+                score = f * (y - pc) / (pc * (1.0 - pc));
+                info = (f * f) / (pc * (1.0 - pc));
+            } else {
+                double p = 1.0 / (1.0 + std::exp(-eta));
+                pc = std::clamp(p, eps, 1.0 - eps);
+                score = y - pc;
+                info = pc * (1.0 - pc);
+            }
+            g0 += score;
+            g1 += score * x;
+            h00 += info;
+            h01 += info * x;
+            h11 += info * x * x;
+        }
+        double det = h00 * h11 - h01 * h01;
+        if (std::abs(det) < 1e-12) return false;
+        double d0 = (h11 * g0 - h01 * g1) / det;
+        double d1 = (-h01 * g0 + h00 * g1) / det;
+        double step = std::abs(d0) + std::abs(d1);
+        if (step > 5.0) { d0 *= 5.0 / step; d1 *= 5.0 / step; }
+        b0 += d0;
+        b1 += d1;
+        if (std::abs(d0) + std::abs(d1) < 1e-6) return true;
+    }
+    return false;
+}
+
+double compute_true_ame(double b0, double b1, bool probit) {
+    const int M = 200;
+    double a = -6.0, b = 6.0;
+    double h = (b - a) / M;
+    double sum = 0.0, wsum = 0.0;
+    for (int i = 0; i <= M; ++i) {
+        double x = a + i * h;
+        double w = norm_pdf(x);
+        double eta = std::clamp(b0 + b1 * x, -12.0, 12.0);
+        double slope;
+        if (probit) slope = norm_pdf(eta);
+        else {
+            double p = 1.0 / (1.0 + std::exp(-eta));
+            slope = p * (1.0 - p);
+        }
+        sum += slope * b1 * w;
+        wsum += w;
+    }
+    return wsum > 0 ? sum / wsum : 0.0;
 }
 
 } // namespace
@@ -69,12 +169,14 @@ MCResult run_simulation(const MCConfig& cfg) {
     res.beta0_true = c.beta0;
     res.beta1_true = c.beta1;
 
-    // 0 = OLS, 1 = HET (Classic vs HC1 Robust SE)
+    // 0 = OLS, 1 = HET
     if (c.model_id == 0 || c.model_id == 1) {
         double gamma = (c.model_id == 1) ? c.param1 : 0.0;
         std::vector<double> b1s;
         b1s.reserve(c.reps);
-        double sum_cls_se = 0.0, cov_cls = 0.0, sum_rob_se = 0.0, cov_rob = 0.0;
+        double sum_cls_se = 0.0, cov_cls = 0.0, rej_cls = 0.0;
+        double sum_rob_se = 0.0, cov_rob = 0.0, rej_rob = 0.0;
+        int valid = 0;
 
         for (int r = 0; r < c.reps; ++r) {
             std::vector<double> xs(c.n), ys(c.n);
@@ -99,43 +201,42 @@ MCResult run_simulation(const MCConfig& cfg) {
             double b0 = my - b1 * mx;
             b1s.push_back(b1);
 
-            if (c.model_id == 1) {
-                double sse = 0.0, meat = 0.0;
-                for (int i = 0; i < c.n; ++i) {
-                    double ehat = ys[i] - b0 - b1 * xs[i];
-                    double dx = xs[i] - mx;
-                    sse += ehat * ehat;
-                    meat += dx * dx * ehat * ehat;
-                }
-                double s2 = sse / (c.n - 2.0);
-                double se_cls = std::sqrt(s2 / sxx);
-                double se_rob = std::sqrt((c.n / (c.n - 2.0)) * meat / (sxx * sxx));
-                sum_cls_se += se_cls;
-                sum_rob_se += se_rob;
-                if (std::abs(b1 - c.beta1) <= 1.96 * se_cls) cov_cls += 1.0;
-                if (std::abs(b1 - c.beta1) <= 1.96 * se_rob) cov_rob += 1.0;
+            double sse = 0.0, meat = 0.0;
+            for (int i = 0; i < c.n; ++i) {
+                double ehat = ys[i] - b0 - b1 * xs[i];
+                double dx = xs[i] - mx;
+                sse += ehat * ehat;
+                meat += dx * dx * ehat * ehat;
             }
+            double s2 = sse / (c.n - 2.0);
+            double se_cls = (sxx > 1e-12) ? std::sqrt(s2 / sxx) : 1e9;
+            double se_rob = (sxx > 1e-12)
+                ? std::sqrt((static_cast<double>(c.n) / (c.n - 2.0)) * meat / (sxx * sxx)) : 1e9;
+            sum_cls_se += se_cls;
+            sum_rob_se += se_rob;
+            if (std::abs(b1 - c.beta1) <= 1.96 * se_cls) cov_cls += 1.0;
+            if (std::abs(b1) > 1.96 * se_cls) rej_cls += 1.0;
+            if (std::abs(b1 - c.beta1) <= 1.96 * se_rob) cov_rob += 1.0;
+            if (std::abs(b1) > 1.96 * se_rob) rej_rob += 1.0;
+            valid++;
         }
         summarize_vec(b1s, c.beta1, res.mean_b1, res.bias_b1, res.sd_b1, res.rmse_b1);
         fill_histogram(b1s, res);
-        if (c.model_id == 1 && !b1s.empty()) {
-            res.mean_se_classic = sum_cls_se / b1s.size();
-            res.coverage_classic = cov_cls / b1s.size();
-            res.mean_se_robust = sum_rob_se / b1s.size();
-            res.coverage_robust = cov_rob / b1s.size();
-            res.mean_b1 = res.mean_b1;
-            res.bias_b1 = res.bias_b1;
-            res.sd_b1 = res.sd_b1;
-            res.rmse_b1 = res.rmse_b1;
-            res.coverage = res.coverage_robust;
-        } else if (!b1s.empty()) {
-            res.mean_se_classic = 1.0 / std::sqrt(static_cast<double>(c.n));
-            res.coverage_classic = 0.95;
+        if (valid > 0) {
+            res.mean_se_classic = sum_cls_se / valid;
+            res.coverage_classic = cov_cls / valid;
+            res.rejection_classic = rej_cls / valid;
+            res.mean_se_robust = sum_rob_se / valid;
+            res.coverage_robust = cov_rob / valid;
+            res.rejection_robust = rej_rob / valid;
+            res.coverage = (c.model_id == 0) ? res.coverage_classic : res.coverage_robust;
+            res.rejection_rate = (c.model_id == 0) ? res.rejection_classic : res.rejection_robust;
+            res.mc_se_bias = res.sd_b1 / std::sqrt(static_cast<double>(valid));
         }
         return res;
     }
 
-    // 2 = IV / 2SLS with Endogeneity and Weak Instrument
+    // 2 = IV / 2SLS
     if (c.model_id == 2) {
         double rho = std::clamp(c.param1, -0.95, 0.95);
         double pi1 = c.param2;
@@ -143,7 +244,7 @@ MCResult run_simulation(const MCConfig& cfg) {
         std::vector<double> ols_vals, iv_vals;
         ols_vals.reserve(c.reps);
         iv_vals.reserve(c.reps);
-        double iv_cov = 0.0, sum_F = 0.0;
+        double iv_cov = 0.0, iv_rej = 0.0, sum_F = 0.0;
         int iv_valid = 0;
 
         for (int r = 0; r < c.reps; ++r) {
@@ -172,8 +273,7 @@ MCResult run_simulation(const MCConfig& cfg) {
                 sxy += dx * dy;
             }
             if (sxx > 1e-12) {
-                double b1_ols = sxy / sxx;
-                ols_vals.push_back(b1_ols);
+                ols_vals.push_back(sxy / sxx);
             }
             if (szz > 1e-12 && std::abs(szx) > 1e-9) {
                 double b1_iv = szy / szx;
@@ -195,6 +295,7 @@ MCResult run_simulation(const MCConfig& cfg) {
                 iv_vals.push_back(b1_iv);
                 sum_F += F;
                 if (std::abs(b1_iv - c.beta1) <= 1.96 * se_iv) iv_cov += 1.0;
+                if (std::abs(b1_iv) > 1.96 * se_iv) iv_rej += 1.0;
                 iv_valid++;
             }
         }
@@ -205,12 +306,14 @@ MCResult run_simulation(const MCConfig& cfg) {
         res.rmse_b1 = res.iv_rmse;
         res.iv_coverage = iv_valid > 0 ? iv_cov / iv_valid : 0.0;
         res.coverage = res.iv_coverage;
+        res.rejection_rate = iv_valid > 0 ? iv_rej / iv_valid : 0.0;
         res.mean_first_stage_F = iv_valid > 0 ? sum_F / iv_valid : 0.0;
+        res.mc_se_bias = iv_valid > 1 ? res.iv_sd / std::sqrt(static_cast<double>(iv_valid)) : 0.0;
         fill_histogram(iv_vals, res);
         return res;
     }
 
-    // 3 = Panel: Pooled OLS vs Fixed Effects (Within)
+    // 3 = Panel FE vs Pooled
     if (c.model_id == 3) {
         double rho_fe = std::clamp(c.param1, -0.95, 0.95);
         double root = std::sqrt(std::max(0.0, 1.0 - rho_fe * rho_fe));
@@ -218,7 +321,7 @@ MCResult run_simulation(const MCConfig& cfg) {
         std::vector<double> pooled_vals, fe_vals;
         pooled_vals.reserve(c.reps);
         fe_vals.reserve(c.reps);
-        double fe_cov = 0.0;
+        double fe_cov = 0.0, fe_rej = 0.0;
 
         for (int r = 0; r < c.reps; ++r) {
             std::vector<double> xs(NT), ys(NT);
@@ -249,9 +352,7 @@ MCResult run_simulation(const MCConfig& cfg) {
             double mx = sum_x / NT, my = sum_y / NT;
             double cov_xx = sum_xx - NT * mx * mx;
             double cov_xy = sum_xy - NT * mx * my;
-            if (cov_xx > 1e-12) {
-                pooled_vals.push_back(cov_xy / cov_xx);
-            }
+            if (cov_xx > 1e-12) pooled_vals.push_back(cov_xy / cov_xx);
             if (within_xx > 1e-12) {
                 double b_fe = within_xy / within_xx;
                 fe_vals.push_back(b_fe);
@@ -270,6 +371,7 @@ MCResult run_simulation(const MCConfig& cfg) {
                 int dof = NT - N - 1;
                 double se_fe = (dof > 0) ? std::sqrt((sse / dof) / within_xx) : 1e9;
                 if (std::abs(b_fe - c.beta1) <= 1.96 * se_fe) fe_cov += 1.0;
+                if (std::abs(b_fe) > 1.96 * se_fe) fe_rej += 1.0;
             }
         }
         summarize_vec(pooled_vals, c.beta1, res.pooled_mean, res.pooled_bias, res.sd_b1, res.pooled_rmse);
@@ -279,16 +381,23 @@ MCResult run_simulation(const MCConfig& cfg) {
         res.rmse_b1 = res.fe_rmse;
         res.fe_coverage = !fe_vals.empty() ? fe_cov / fe_vals.size() : 0.0;
         res.coverage = res.fe_coverage;
+        res.rejection_rate = !fe_vals.empty() ? fe_rej / fe_vals.size() : 0.0;
+        res.mc_se_bias = res.fe_sd / std::sqrt(static_cast<double>(std::max<size_t>(1, fe_vals.size())));
         fill_histogram(fe_vals, res);
         return res;
     }
 
-    // 4 = Logit MLE (Credit Default)
-    if (c.model_id == 4) {
+    // 4 = Logit, 5 = Probit
+    if (c.model_id == 4 || c.model_id == 5) {
+        bool probit = (c.model_id == 5);
         std::vector<double> b1s;
         b1s.reserve(c.reps);
         int converged = 0;
+        int valid_total = 0;
         double sum_true_p = 0.0, sum_est_y = 0.0;
+        double sum_ame_est = 0.0;
+        int ame_valid = 0;
+        res.ame_true = compute_true_ame(c.beta0, c.beta1, probit);
 
         for (int r = 0; r < c.reps; ++r) {
             std::vector<double> xs(c.n), ys(c.n);
@@ -296,8 +405,8 @@ MCResult run_simulation(const MCConfig& cfg) {
             double r_true_p = 0.0;
             for (int i = 0; i < c.n; ++i) {
                 double x = norm(rng);
-                double eta = std::clamp(c.beta0 + c.beta1 * x, -30.0, 30.0);
-                double p = 1.0 / (1.0 + std::exp(-eta));
+                double eta = std::clamp(c.beta0 + c.beta1 * x, -12.0, 12.0);
+                double p = probit ? norm_cdf(eta) : (1.0 / (1.0 + std::exp(-eta)));
                 double y = (unif(rng) < p) ? 1.0 : 0.0;
                 xs[i] = x; ys[i] = y;
                 ones += static_cast<int>(y);
@@ -305,45 +414,115 @@ MCResult run_simulation(const MCConfig& cfg) {
             }
             sum_true_p += r_true_p / c.n;
             sum_est_y += static_cast<double>(ones) / c.n;
+            valid_total++;
             if (ones == 0 || ones == c.n) continue;
 
             double b0 = 0.0, b1 = 0.0;
-            bool ok = false;
-            for (int iter = 0; iter < 30; ++iter) {
-                double g0 = 0.0, g1 = 0.0;
-                double h00 = 0.0, h01 = 0.0, h11 = 0.0;
-                for (int i = 0; i < c.n; ++i) {
-                    double eta = std::clamp(b0 + b1 * xs[i], -30.0, 30.0);
-                    double p = 1.0 / (1.0 + std::exp(-eta));
-                    double w = p * (1.0 - p);
-                    double diff = ys[i] - p;
-                    g0 += diff;
-                    g1 += diff * xs[i];
-                    h00 += w;
-                    h01 += w * xs[i];
-                    h11 += w * xs[i] * xs[i];
-                }
-                double det = h00 * h11 - h01 * h01;
-                if (std::abs(det) < 1e-12) break;
-                double d0 = (h11 * g0 - h01 * g1) / det;
-                double d1 = (-h01 * g0 + h00 * g1) / det;
-                double step = std::abs(d0) + std::abs(d1);
-                if (step > 5.0) { d0 *= 5.0 / step; d1 *= 5.0 / step; }
-                b0 += d0;
-                b1 += d1;
-                if (std::abs(d0) + std::abs(d1) < 1e-6) { ok = true; break; }
-            }
-            if (ok) {
+            if (fit_binary_mle(xs, ys, probit, b0, b1)) {
                 converged++;
                 b1s.push_back(b1);
+                double ame = 0.0;
+                for (int i = 0; i < c.n; ++i) {
+                    double eta = std::clamp(b0 + b1 * xs[i], -12.0, 12.0);
+                    double slope;
+                    if (probit) slope = norm_pdf(eta);
+                    else {
+                        double p = 1.0 / (1.0 + std::exp(-eta));
+                        slope = p * (1.0 - p);
+                    }
+                    ame += slope * b1;
+                }
+                ame /= c.n;
+                sum_ame_est += ame;
+                ame_valid++;
             }
         }
-        res.convergence_rate = static_cast<double>(converged) / c.reps;
+        res.convergence_rate = valid_total > 0 ? static_cast<double>(converged) / valid_total : 0.0;
         res.true_default_rate = sum_true_p / c.reps;
         res.est_default_rate = sum_est_y / c.reps;
         summarize_vec(b1s, c.beta1, res.mean_b1, res.bias_b1, res.sd_b1, res.rmse_b1);
+        res.ame_est = ame_valid > 0 ? sum_ame_est / ame_valid : 0.0;
+        res.ame_bias = res.ame_est - res.ame_true;
         res.coverage = res.convergence_rate;
+        res.mc_se_bias = res.sd_b1 / std::sqrt(static_cast<double>(std::max(1, converged)));
         fill_histogram(b1s, res);
+        return res;
+    }
+
+    // 6 = Omitted Variable Bias (short vs long)
+    if (c.model_id == 6) {
+        double rho = std::clamp(c.param1, -0.95, 0.95);
+        double beta2 = c.param2;
+        double root = std::sqrt(std::max(0.0, 1.0 - rho * rho));
+        std::vector<double> short_vals, long_vals;
+        short_vals.reserve(c.reps);
+        long_vals.reserve(c.reps);
+        double long_cov = 0.0, long_rej = 0.0;
+        int long_valid = 0;
+
+        for (int r = 0; r < c.reps; ++r) {
+            std::vector<double> x1s(c.n), x2s(c.n), ys(c.n);
+            double sx1 = 0.0, sx2 = 0.0, sy = 0.0;
+            for (int i = 0; i < c.n; ++i) {
+                double x1 = norm(rng);
+                double w = norm(rng);
+                double x2 = rho * x1 + root * w;
+                double u = norm(rng);
+                double y = c.beta0 + c.beta1 * x1 + beta2 * x2 + u;
+                x1s[i] = x1; x2s[i] = x2; ys[i] = y;
+                sx1 += x1; sx2 += x2; sy += y;
+            }
+            double mx1 = sx1 / c.n, mx2 = sx2 / c.n, my = sy / c.n;
+            double s11 = 0.0, s1y = 0.0;
+            for (int i = 0; i < c.n; ++i) {
+                double d1 = x1s[i] - mx1;
+                s11 += d1 * d1;
+                s1y += d1 * (ys[i] - my);
+            }
+            if (s11 > 1e-12) short_vals.push_back(s1y / s11);
+
+            double A[3][3] = {};
+            double bvec[3] = {};
+            for (int i = 0; i < c.n; ++i) {
+                double row[3] = {1.0, x1s[i], x2s[i]};
+                for (int j = 0; j < 3; ++j) {
+                    bvec[j] += row[j] * ys[i];
+                    for (int k = 0; k < 3; ++k) A[j][k] += row[j] * row[k];
+                }
+            }
+            double coef[3];
+            if (solve3(A, bvec, coef)) {
+                double b0_l = coef[0], b1_l = coef[1], b2_l = coef[2];
+                long_vals.push_back(b1_l);
+                double sse = 0.0;
+                for (int i = 0; i < c.n; ++i) {
+                    double e = ys[i] - b0_l - b1_l * x1s[i] - b2_l * x2s[i];
+                    sse += e * e;
+                }
+                double s2 = sse / (c.n - 3.0);
+                double e2[3] = {0.0, 1.0, 0.0};
+                double invcol[3];
+                if (solve3(A, e2, invcol)) {
+                    double var_b1 = s2 * invcol[1];
+                    double se_b1 = var_b1 > 0 ? std::sqrt(var_b1) : 1e9;
+                    if (std::abs(b1_l - c.beta1) <= 1.96 * se_b1) long_cov += 1.0;
+                    if (std::abs(b1_l) > 1.96 * se_b1) long_rej += 1.0;
+                }
+                long_valid++;
+            }
+        }
+        summarize_vec(short_vals, c.beta1, res.short_mean, res.short_bias, res.short_sd, res.short_rmse);
+        summarize_vec(long_vals, c.beta1, res.long_mean, res.long_bias, res.long_sd, res.long_rmse);
+        res.theoretical_ovb = beta2 * rho;
+        res.mean_b1 = res.short_mean;
+        res.bias_b1 = res.short_bias;
+        res.sd_b1 = res.short_sd;
+        res.rmse_b1 = res.short_rmse;
+        res.coverage = long_valid > 0 ? long_cov / long_valid : 0.0;
+        res.coverage_classic = res.coverage;
+        res.rejection_rate = long_valid > 0 ? long_rej / long_valid : 0.0;
+        res.mc_se_bias = res.short_sd / std::sqrt(static_cast<double>(c.reps));
+        fill_histogram(short_vals, res);
         return res;
     }
 
@@ -353,9 +532,10 @@ MCResult run_simulation(const MCConfig& cfg) {
 void write_result_csv(const std::string& path, const MCResult& res) {
     std::ofstream out(path);
     out << std::fixed << std::setprecision(8);
-    out << "model_id,n,reps,beta0_true,beta1_true,mean_beta1,bias_beta1,sd_beta1,rmse_beta1\n";
+    out << "model_id,n,reps,beta0_true,beta1_true,mean_beta1,bias_beta1,sd_beta1,rmse_beta1,coverage,rejection_rate\n";
     out << res.model_id << "," << res.n << "," << res.reps << ","
         << res.beta0_true << "," << res.beta1_true << ","
         << res.mean_b1 << "," << res.bias_b1 << ","
-        << res.sd_b1 << "," << res.rmse_b1 << "\n";
+        << res.sd_b1 << "," << res.rmse_b1 << ","
+        << res.coverage << "," << res.rejection_rate << "\n";
 }

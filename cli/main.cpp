@@ -27,6 +27,8 @@ int main(int argc, char** argv) {
     std::cout << "Bias        : " << res.bias_b1 << "\n";
     std::cout << "SD          : " << res.sd_b1 << "\n";
     std::cout << "RMSE        : " << res.rmse_b1 << "\n";
+    std::cout << "Coverage    : " << res.coverage << "\n";
+    std::cout << "Rejection   : " << res.rejection_rate << "\n";
     if (!out_path.empty()) {
         write_result_csv(out_path, res);
         std::cout << "CSV written : " << out_path << "\n";
