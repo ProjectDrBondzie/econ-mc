@@ -217,7 +217,8 @@ MCResult run_simulation(const MCConfig& cfg) {
         double sum_boot=0, cov_boot=0, rej_boot=0;
         int valid=0, boot_valid=0;
         int B = (c.bootstrap_B > 0 && c.n >= 4) ? c.bootstrap_B : 0;
-        std::uniform_int_distribution<int> idx_dist(0, c.n - 1);
+        std::mt19937_64 boot_rng(c.seed ^ 0x9E3779B97F4A7C15ULL);
+        std::uniform_int_distribution<int> idx_dist_boot(0, c.n - 1);
 
         for (int r = 0; r < c.reps; ++r) {
             std::vector<double> xs(c.n), ys(c.n);
@@ -274,10 +275,10 @@ MCResult run_simulation(const MCConfig& cfg) {
                 std::vector<double> boot_b1s; boot_b1s.reserve(B);
                 for (int b = 0; b < B; ++b) {
                     double bsx=0, bsy=0;
-                    for (int k=0;k<c.n;k++){ int idx=idx_dist(rng); bsx+=xs[idx]; bsy+=ys[idx]; }
+                    for (int k=0;k<c.n;k++){ int idx=idx_dist_boot(boot_rng); bsx+=xs[idx]; bsy+=ys[idx]; }
                     double bmx=bsx/c.n, bmy=bsy/c.n;
                     double bsxx=0, bsxy=0;
-                    for (int k=0;k<c.n;k++){ int idx=idx_dist(rng); double dx=xs[idx]-bmx; bsxx+=dx*dx; bsxy+=dx*(ys[idx]-bmy); }
+                    for (int k=0;k<c.n;k++){ int idx=idx_dist_boot(boot_rng); double dx=xs[idx]-bmx; bsxx+=dx*dx; bsxy+=dx*(ys[idx]-bmy); }
                     if (bsxx>1e-12) boot_b1s.push_back(bsxy/bsxx);
                 }
                 if (boot_b1s.size() >= 2) {
@@ -847,3 +848,4 @@ void write_result_csv(const std::string& path, const MCResult& res) {
         << res.sd_b1 << "," << res.rmse_b1 << ","
         << res.coverage << "," << res.rejection_rate << "\n";
 }
+

@@ -109,7 +109,15 @@ int main() {
     ok &= check(mc.mc_long_sd > mc.mc_simple_sd * 2.0, "VIF inflates SD", mc.mc_long_sd / mc.mc_simple_sd);
     ok &= check(std::abs(mc.mc_vif - 2.777) < 0.05, "VIF = 1/(1-rho^2)", mc.mc_vif);
 
+    // Bootstrap RNG independence: B=0 vs B=200 must give identical main estimates
+    cfg = MCConfig{};
+    cfg.model_id = 0; cfg.n = 50; cfg.reps = 500; cfg.bootstrap_B = 0; cfg.seed = 42;
+    MCResult ib0 = run_simulation(cfg);
+    cfg.bootstrap_B = 200;
+    MCResult ib200 = run_simulation(cfg);
+    ok &= check(std::abs(ib0.mean_b1 - ib200.mean_b1) < 1e-12, "Bootstrap RNG independence", ib0.mean_b1 - ib200.mean_b1);
     if (!ok) return 1;
     std::cout << "All econometric model tests passed.\n";
     return 0;
 }
+
