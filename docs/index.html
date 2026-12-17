@@ -1,0 +1,111 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Econometric Monte Carlo (OLS) — WebAssembly</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+  h1 { font-size: 1.5rem; }
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
+  label { display: flex; flex-direction: column; font-size: 0.9rem; }
+  input { padding: 0.4rem; font-size: 1rem; }
+  button { padding: 0.6rem 1rem; font-size: 1rem; cursor: pointer; margin-right: 0.5rem; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+  th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: right; }
+  th { background: #f5f5f5; text-align: left; }
+  .status { font-size: 0.9rem; color: #555; }
+</style>
+</head>
+<body>
+<h1>Econometric Monte Carlo (OLS) — WebAssembly</h1>
+<p class="status" id="status">Loading WebAssembly module…</p>
+
+<div class="form">
+  <label>N (sample size)<input id="n" type="number" value="30" min="2" step="1"></label>
+  <label>Replications<input id="reps" type="number" value="10000" min="1" step="1"></label>
+  <label>True beta0<input id="beta0" type="number" value="1.0" step="0.1"></label>
+  <label>True beta1<input id="beta1" type="number" value="0.5" step="0.1"></label>
+  <label>Seed<input id="seed" type="number" value="42" step="1"></label>
+</div>
+
+<button id="runBtn" disabled>Run simulation</button>
+<button id="csvBtn" disabled>Download CSV</button>
+
+<table id="results" style="display:none">
+  <thead>
+    <tr><th>Statistic</th><th>Value</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>N</td><td id="r_n"></td></tr>
+    <tr><td>Replications</td><td id="r_reps"></td></tr>
+    <tr><td>True beta0</td><td id="r_beta0"></td></tr>
+    <tr><td>True beta1</td><td id="r_beta1"></td></tr>
+    <tr><td>Mean beta1^</td><td id="r_mean"></td></tr>
+    <tr><td>Bias</td><td id="r_bias"></td></tr>
+    <tr><td>SD</td><td id="r_sd"></td></tr>
+    <tr><td>RMSE</td><td id="r_rmse"></td></tr>
+  </tbody>
+</table>
+
+<script src="econ_core.js"></script>
+<script>
+let Module = null;
+let lastResult = null;
+
+createEconMC().then(m => {
+  Module = m;
+  document.getElementById('status').textContent = 'WebAssembly ready.';
+  document.getElementById('runBtn').disabled = false;
+});
+
+document.getElementById('runBtn').addEventListener('click', () => {
+  if (!Module) return;
+  const n = parseInt(document.getElementById('n').value, 10);
+  const reps = parseInt(document.getElementById('reps').value, 10);
+  const beta0 = parseFloat(document.getElementById('beta0').value);
+  const beta1 = parseFloat(document.getElementById('beta1').value);
+  const seed = parseFloat(document.getElementById('seed').value);
+
+  const ptr = Module._run_ols_mc_json(n, reps, beta0, beta1, seed);
+  const json = Module.UTF8ToString(ptr);
+  const res = JSON.parse(json);
+  lastResult = res;
+
+  document.getElementById('r_n').textContent = res.n;
+  document.getElementById('r_reps').textContent = res.reps;
+  document.getElementById('r_beta0').textContent = res.beta0_true.toFixed(4);
+  document.getElementById('r_beta1').textContent = res.beta1_true.toFixed(4);
+  document.getElementById('r_mean').textContent = res.mean_beta1.toFixed(6);
+  document.getElementById('r_bias').textContent = res.bias_beta1.toExponential(3);
+  document.getElementById('r_sd').textContent = res.sd_beta1.toFixed(6);
+  document.getElementById('r_rmse').textContent = res.rmse_beta1.toFixed(6);
+  document.getElementById('results').style.display = 'table';
+  document.getElementById('csvBtn').disabled = false;
+});
+
+document.getElementById('csvBtn').addEventListener('click', () => {
+  if (!lastResult) return;
+  const header = 'n,reps,beta0_true,beta1_true,mean_beta1,bias_beta1,sd_beta1,rmse_beta1';
+  const row = [
+    lastResult.n,
+    lastResult.reps,
+    lastResult.beta0_true,
+    lastResult.beta1_true,
+    lastResult.mean_beta1,
+    lastResult.bias_beta1,
+    lastResult.sd_beta1,
+    lastResult.rmse_beta1
+  ].join(',');
+  const blob = new Blob([header + '\n' + row + '\n'], { type: 'text/csv' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'econ_mc_result.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+</script>
+</body>
+</html>
