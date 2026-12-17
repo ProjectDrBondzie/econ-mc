@@ -39,7 +39,7 @@
   .btn-primary:hover:not(:disabled) { background: var(--ou-dark-green); border-color: var(--ou-dark-green); }
   .btn-secondary { background: var(--ou-white); color: var(--ou-green); }
   .btn-gold { background: var(--ou-gold); color: #111; border-color: #A67C00; }
-  .btn-gold.active-toggle { background: #0B3B2C; color: #fff; border-color: #0B3B2C; }
+  .btn-gold.active-toggle { background: var(--ou-dark-green); color: #fff; border-color: var(--ou-dark-green); }
   table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; }
   th, td { border: 1px solid var(--ou-border); padding: 0.5rem 0.7rem; text-align: right; }
   th { background: var(--ou-dark-green); color: var(--ou-white); text-align: left; }
@@ -106,7 +106,7 @@
 
     <div class="actions">
       <button id="runBtn" class="btn-primary" disabled>Run Simulation</button>
-      <button id="sweepBtn" class="btn-gold" disabled aria-pressed="false">Run Convergence Sweep (N &rarr; &infin;)</button>
+      <button id="sweepBtn" class="btn-gold" disabled aria-pressed="false">Show Convergence Sweep (N &rarr; &infin;)</button>
       <button id="csvBtn" class="btn-secondary" disabled>Download CSV</button>
     </div>
     <div class="note" id="modelHint"></div>
@@ -124,7 +124,7 @@
     <div class="card" id="convCard" style="display:none">
       <h2>3. Convergence (RMSE &amp; |Bias| vs N)</h2>
       <canvas id="convCanvas" width="460" height="260"></canvas>
-      <div class="note" id="convNote">Click "Run Convergence Sweep" to show the N &rarr; &infin; curve. Click again to hide it.</div>
+      <div class="note" id="convNote">Convergence curve shown. Click the gold button again to hide this graph.</div>
     </div>
   </div>
 
@@ -242,11 +242,16 @@ var MODEL_META = {
 function setSweepVisible(show) {
   sweepActive = show;
   sweepBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
-  sweepBtn.classList.toggle('active-toggle', show);
-  sweepBtn.textContent = show ? 'Hide Convergence Sweep (N \u2192 \u221e)' : 'Run Convergence Sweep (N \u2192 \u221e)';
-  convCard.style.display = show ? 'block' : 'none';
-  gridWrap.classList.toggle('single', !show);
-  if (!show) {
+  if (show) {
+    sweepBtn.classList.add('active-toggle');
+    sweepBtn.textContent = 'Hide Convergence Sweep (N \u2192 \u221e)';
+    convCard.style.display = 'block';
+    gridWrap.classList.remove('single');
+  } else {
+    sweepBtn.classList.remove('active-toggle');
+    sweepBtn.textContent = 'Show Convergence Sweep (N \u2192 \u221e)';
+    convCard.style.display = 'none';
+    gridWrap.classList.add('single');
     lastSweep = null;
     var c = document.getElementById('convCanvas');
     var ctx = c.getContext('2d');
@@ -272,7 +277,7 @@ function updateModelUI(applyDefaults) {
     repsEl.value = d.reps;
     beta0El.value = d.b0;
     beta1El.value = d.b1;
-    seedEl.value = d.s;
+    seedEl.value = d.seed;
     p1El.value = d.p1;
     p2El.value = d.p2;
     tEl.value = d.t;
@@ -392,7 +397,7 @@ function drawConvergence(sweep) {
   ctx.fillStyle = '#FAFDFC';
   ctx.fillRect(0, 0, W, H);
 
-  var padL = 45, padR = 20, padT = 20, padB = 35;
+  var padL = 45, padR = 32, padT = 20, padB = 35;
   var plotW = W - padL - padR;
   var plotH = H - padT - padB;
 
@@ -434,15 +439,17 @@ function drawConvergence(sweep) {
 
   ctx.fillStyle = '#1A2B25';
   ctx.font = '11px system-ui';
+  ctx.textAlign = 'center';
   for (var k = 0; k < nPts; k++) {
     ctx.fillStyle = '#00694E';
     ctx.beginPath(); ctx.arc(xOf(k), yOf(sweep[k].rmse), 4, 0, Math.PI * 2); ctx.fill();
-    ctx.fillText('N=' + sweep[k].n, xOf(k) - 14, H - 12);
+    ctx.fillText('N=' + sweep[k].n, xOf(k), H - 12);
   }
+  ctx.textAlign = 'left';
 
   ctx.fillText(maxY.toFixed(3), 6, padT + 8);
   document.getElementById('convNote').innerHTML =
-    'Green = RMSE &middot; Gold = |Bias|. As N &rarr; &infin;, RMSE shrinks toward 0 when consistent. Persistent |Bias| &gt; 0 signals omitted variable or endogeneity bias. Click button again to hide.';
+    'Green = RMSE &middot; Gold = |Bias|. As N &rarr; &infin;, RMSE shrinks toward 0 when consistent. Persistent |Bias| &gt; 0 signals omitted variable or endogeneity bias.';
 }
 
 function showDiag(inp, res) {
