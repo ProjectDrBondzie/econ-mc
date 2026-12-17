@@ -78,6 +78,58 @@
   .guided-box h3 { margin:0 0 0.3rem; font-size:0.98rem; color:var(--ou-dark-green); }
   .checkpoint { margin-top:0.5rem; padding:0.5rem 0.75rem; background:#fff; border:1px solid var(--ou-border); border-radius:6px; font-size:0.86rem; }
   footer { text-align:center; font-size:0.85rem; color:#4E665E; padding:1rem; border-top:3px solid var(--ou-green); background:#fff; }
+  .refs-end-wrap { margin-top: 2rem; text-align: center; }
+  .refs-toggle-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.75rem 1.4rem;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--ou-dark-green);
+    background: var(--ou-white);
+    border: 2px solid var(--ou-green);
+    border-radius: 999px;
+    box-shadow: 0 4px 14px rgba(11,59,44,0.08);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .refs-toggle-btn:hover {
+    background: var(--ou-green);
+    color: #fff;
+  }
+  .refs-toggle-btn[aria-expanded="true"] {
+    background: var(--ou-dark-green);
+    color: #fff;
+    border-color: var(--ou-dark-green);
+  }
+  .refs-arrow { font-size: 0.85rem; transition: transform 0.2s ease; }
+  .refs-toggle-btn[aria-expanded="true"] .refs-arrow { transform: rotate(180deg); }
+  #referencesCard {
+    text-align: left;
+    margin-top: 1rem;
+    border-top: 5px solid var(--ou-dark-green);
+    background: #FAFDFC;
+  }
+  .refs-list { margin: 0; }
+  .ref-item {
+    font-size: 0.9rem;
+    line-height: 1.65;
+    padding-left: 1.6rem;
+    text-indent: -1.6rem;
+    margin: 0 0 0.65rem 0;
+    color: #1A2B25;
+  }
+  .software-cite {
+    margin-top: 1rem;
+    padding: 0.75rem 0.95rem;
+    background: #E8F2EF;
+    border-left: 4px solid var(--ou-green);
+    border-radius: 6px;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    color: var(--ou-dark-green);
+  }
 </style>
 </head>
 <body>
@@ -151,7 +203,6 @@
       <button id="powerBtn" class="btn-purple" disabled aria-pressed="false">Show Power &amp; Size Study</button>
       <button id="csvBtn" class="btn-secondary" disabled>Download CSV</button>
       <button id="shareBtn" class="btn-secondary" disabled>Copy Share Link</button>
-      <button id="refsBtn" class="btn-secondary" aria-pressed="false">Show References (APA 7th)</button>
     </div>
     <div class="note" id="modelHint"></div>
   </div>
@@ -264,38 +315,51 @@
     <div id="csvStatus" class="note" style="margin-top:0.5rem">No file loaded yet.</div>
     <div id="csvResults" style="margin-top:0.75rem"></div>
   </div>
-</main>
 
-  <div class="card" id="referencesCard" style="display:none">
-    <h2>8. References (APA 7th Edition)</h2>
-    <div class="note" style="margin-bottom:0.6rem">
-      Methodological foundations for the estimators implemented in this lab:
-    </div>
-    <div style="font-size:0.88rem; line-height:1.6; padding-left:1.2rem; text-indent:-1.2rem; margin-bottom:0.6rem;">
-      Angrist, J. D., &amp; Pischke, J.-S. (2009). <em>Mostly harmless econometrics: An empiricist's companion</em>. Princeton University Press.
-    </div>
-    <div style="font-size:0.88rem; line-height:1.6; padding-left:1.2rem; text-indent:-1.2rem; margin-bottom:0.6rem;">
-      Arellano, M. (1987). Computing robust standard errors for within-groups estimators. <em>Oxford Bulletin of Economics and Statistics, 49</em>(4), 431–434.
-    </div>
-    <div style="font-size:0.88rem; line-height:1.6; padding-left:1.2rem; text-indent:-1.2rem; margin-bottom:0.6rem;">
-      Gujarati, D. N., &amp; Porter, D. C. (2009). <em>Basic econometrics</em> (5th ed.). McGraw-Hill/Irwin.
-    </div>
-    <div style="font-size:0.88rem; line-height:1.6; padding-left:1.2rem; text-indent:-1.2rem; margin-bottom:0.6rem;">
-      MacKinnon, J. G., &amp; White, H. (1985). Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties. <em>Journal of Econometrics, 29</em>(3), 305–325.
-    </div>
-    <div style="font-size:0.88rem; line-height:1.6; padding-left:1.2rem; text-indent:-1.2rem; margin-bottom:0.6rem;">
-      Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. <em>Econometrica, 55</em>(3), 703–708. https://doi.org/10.2307/1913610
-    </div>
-    <div style="font-size:0.88rem; line-height:1.6; padding-left:1.2rem; text-indent:-1.2rem; margin-bottom:0.6rem;">
-      White, H. (1980). A heteroskedasticity-consistent covariance matrix estimator and a direct test for heteroskedasticity. <em>Econometrica, 48</em>(4), 817–838. https://doi.org/10.2307/1912934
-    </div>
-    <div style="font-size:0.88rem; line-height:1.6; padding-left:1.2rem; text-indent:-1.2rem; margin-bottom:0.6rem;">
-      Wooldridge, J. M. (2016). <em>Introductory econometrics: A modern approach</em> (6th ed.). Cengage Learning.
-    </div>
-    <div style="font-size:0.88rem; line-height:1.6; padding-left:1.2rem; text-indent:-1.2rem; margin-top:0.8rem; padding-top:0.6rem; border-top:1px solid var(--ou-border);">
-      <strong>Software citation:</strong> Ofosuhene, G. (2026). <em>Econ-MC Lab: Econometric Monte Carlo simulator</em> [Computer software]. Ohio University. https://projectdrbondzie.github.io/econ-mc/
+  <div class="refs-end-wrap" id="refsEndWrap">
+    <button id="refsBtn" class="refs-toggle-btn" aria-expanded="false" aria-controls="referencesCard">
+      <span class="refs-icon">&#128218;</span>
+      <span id="refsBtnText">Show Academic References (APA 7th Edition)</span>
+      <span class="refs-arrow" id="refsArrow">&#9662;</span>
+    </button>
+
+    <div class="card" id="referencesCard" style="display:none">
+      <h2>References &amp; Methodological Citations (APA 7th Edition)</h2>
+      <div class="note" style="margin-bottom:0.85rem">
+        Estimators and robust inference formulas implemented in the C++20 / WebAssembly core:
+      </div>
+
+      <div class="refs-list">
+        <p class="ref-item">
+          Angrist, J. D., &amp; Pischke, J.-S. (2009). <em>Mostly harmless econometrics: An empiricist's companion</em>. Princeton University Press.
+        </p>
+        <p class="ref-item">
+          Arellano, M. (1987). Computing robust standard errors for within-groups estimators. <em>Oxford Bulletin of Economics and Statistics, 49</em>(4), 431–434.
+        </p>
+        <p class="ref-item">
+          Gujarati, D. N., &amp; Porter, D. C. (2009). <em>Basic econometrics</em> (5th ed.). McGraw-Hill/Irwin.
+        </p>
+        <p class="ref-item">
+          MacKinnon, J. G., &amp; White, H. (1985). Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties. <em>Journal of Econometrics, 29</em>(3), 305–325. https://doi.org/10.1016/0304-4076(85)90158-7
+        </p>
+        <p class="ref-item">
+          Newey, W. K., &amp; West, K. D. (1987). A simple, positive semi-definite, heteroskedasticity and autocorrelation consistent covariance matrix. <em>Econometrica, 55</em>(3), 703–708. https://doi.org/10.2307/1913610
+        </p>
+        <p class="ref-item">
+          White, H. (1980). A heteroskedasticity-consistent covariance matrix estimator and a direct test for heteroskedasticity. <em>Econometrica, 48</em>(4), 817–838. https://doi.org/10.2307/1912934
+        </p>
+        <p class="ref-item">
+          Wooldridge, J. M. (2016). <em>Introductory econometrics: A modern approach</em> (6th ed.). Cengage Learning.
+        </p>
+      </div>
+
+      <div class="software-cite">
+        <strong>Software Citation:</strong><br>
+        Ofosuhene, G. (2026). <em>Econ-MC Lab: Econometric Monte Carlo simulator</em> [Computer software]. Ohio University. https://projectdrbondzie.github.io/econ-mc/
+      </div>
     </div>
   </div>
+</main>
 <footer>Gideon Ofosuhene &middot; MA Economics, Ohio University &middot; C++20 / WebAssembly / PWA</footer>
 
 <script src="econ_core.js"></script>
@@ -814,12 +878,15 @@ document.getElementById('csvBtn').addEventListener('click', function(){
 
 var refsBtn = document.getElementById('refsBtn');
 var refsCard = document.getElementById('referencesCard');
-if (refsBtn && refsCard) {
+var refsBtnText = document.getElementById('refsBtnText');
+if (refsBtn && refsCard && refsBtnText) {
   refsBtn.addEventListener('click', function () {
     var isHidden = refsCard.style.display === 'none' || !refsCard.style.display;
     refsCard.style.display = isHidden ? 'block' : 'none';
-    refsBtn.textContent = isHidden ? 'Hide References (APA 7th)' : 'Show References (APA 7th)';
-    refsBtn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+    refsBtn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+    refsBtnText.textContent = isHidden
+      ? 'Hide Academic References (APA 7th Edition)'
+      : 'Show Academic References (APA 7th Edition)';
   });
 }
 var PRESETS={
