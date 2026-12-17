@@ -39,11 +39,13 @@
   .btn-primary:hover:not(:disabled) { background: var(--ou-dark-green); border-color: var(--ou-dark-green); }
   .btn-secondary { background: var(--ou-white); color: var(--ou-green); }
   .btn-gold { background: var(--ou-gold); color: #111; border-color: #A67C00; }
+  .btn-gold.active-toggle { background: #0B3B2C; color: #fff; border-color: #0B3B2C; }
   table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; }
   th, td { border: 1px solid var(--ou-border); padding: 0.5rem 0.7rem; text-align: right; }
   th { background: var(--ou-dark-green); color: var(--ou-white); text-align: left; }
   tr:nth-child(even) td { background: #F8FBFA; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  .grid2.single { grid-template-columns: 1fr; }
   @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
   canvas { width: 100%; height: 260px; background: #FAFDFC; border: 1px solid var(--ou-border); border-radius: 8px; margin-top: 0.5rem; }
   .note { font-size: 0.84rem; color: #3E5A50; margin-top: 0.45rem; line-height: 1.4; }
@@ -104,7 +106,7 @@
 
     <div class="actions">
       <button id="runBtn" class="btn-primary" disabled>Run Simulation</button>
-      <button id="sweepBtn" class="btn-gold" disabled>Run Convergence Sweep (N &rarr; &infin;)</button>
+      <button id="sweepBtn" class="btn-gold" disabled aria-pressed="false">Run Convergence Sweep (N &rarr; &infin;)</button>
       <button id="csvBtn" class="btn-secondary" disabled>Download CSV</button>
     </div>
     <div class="note" id="modelHint"></div>
@@ -112,16 +114,17 @@
 
   <div id="diag" class="diag"></div>
 
-  <div class="grid2">
-    <div class="card">
+  <div id="gridWrap" class="grid2 single">
+    <div class="card" id="histCard">
       <h2>2. Sampling Distribution of &beta;&#770;<sub>1</sub></h2>
       <canvas id="histCanvas" width="460" height="260"></canvas>
       <div class="note" id="histNote">Run a simulation to see the distribution across replications.</div>
     </div>
-    <div class="card">
+
+    <div class="card" id="convCard" style="display:none">
       <h2>3. Convergence (RMSE &amp; |Bias| vs N)</h2>
       <canvas id="convCanvas" width="460" height="260"></canvas>
-      <div class="note" id="convNote">Click "Run Convergence Sweep" to watch precision improve as N grows.</div>
+      <div class="note" id="convNote">Click "Run Convergence Sweep" to show the N &rarr; &infin; curve. Click again to hide it.</div>
     </div>
   </div>
 
@@ -141,7 +144,7 @@
 var Module = null;
 var lastResult = null;
 var lastSweep = null;
-var lastInputs = null;
+var sweepActive = false;
 
 var modelEl = document.getElementById('model');
 var nEl = document.getElementById('n');
@@ -162,6 +165,9 @@ var beta0Label = document.getElementById('beta0Label');
 var formulaCard = document.getElementById('formulaCard');
 var modelHint = document.getElementById('modelHint');
 var diagEl = document.getElementById('diag');
+var sweepBtn = document.getElementById('sweepBtn');
+var convCard = document.getElementById('convCard');
+var gridWrap = document.getElementById('gridWrap');
 
 var MODEL_META = {
   0: {
@@ -233,6 +239,21 @@ var MODEL_META = {
   }
 };
 
+function setSweepVisible(show) {
+  sweepActive = show;
+  sweepBtn.setAttribute('aria-pressed', show ? 'true' : 'false');
+  sweepBtn.classList.toggle('active-toggle', show);
+  sweepBtn.textContent = show ? 'Hide Convergence Sweep (N \u2192 \u221e)' : 'Run Convergence Sweep (N \u2192 \u221e)';
+  convCard.style.display = show ? 'block' : 'none';
+  gridWrap.classList.toggle('single', !show);
+  if (!show) {
+    lastSweep = null;
+    var c = document.getElementById('convCanvas');
+    var ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, c.width, c.height);
+  }
+}
+
 function updateModelUI(applyDefaults) {
   var m = parseInt(modelEl.value, 10);
   var meta = MODEL_META[m] || MODEL_META[0];
@@ -251,21 +272,24 @@ function updateModelUI(applyDefaults) {
     repsEl.value = d.reps;
     beta0El.value = d.b0;
     beta1El.value = d.b1;
-    seedEl.value = d.seed;
+    seedEl.value = d.s;
     p1El.value = d.p1;
     p2El.value = d.p2;
     tEl.value = d.t;
   }
 }
 
-modelEl.addEventListener('change', function () { updateModelUI(true); });
+modelEl.addEventListener('change', function () {
+  setSweepVisible(false);
+  updateModelUI(true);
+});
 updateModelUI(false);
 
 createEconMC().then(function (m) {
   Module = m;
   document.getElementById('status').textContent = 'WebAssembly ready.';
   document.getElementById('runBtn').disabled = false;
-  document.getElementById('sweepBtn').disabled = false;
+  sweepBtn.disabled = false;
   parseHashAndRun();
 });
 
@@ -418,7 +442,7 @@ function drawConvergence(sweep) {
 
   ctx.fillText(maxY.toFixed(3), 6, padT + 8);
   document.getElementById('convNote').innerHTML =
-    'Green = RMSE &middot; Gold = |Bias|. As N &rarr; &infin;, RMSE shrinks toward 0 when consistent. Persistent |Bias| &gt; 0 signals omitted variable or endogeneity bias.';
+    'Green = RMSE &middot; Gold = |Bias|. As N &rarr; &infin;, RMSE shrinks toward 0 when consistent. Persistent |Bias| &gt; 0 signals omitted variable or endogeneity bias. Click button again to hide.';
 }
 
 function showDiag(inp, res) {
@@ -585,10 +609,10 @@ function parseHashAndRun() {
 
 function runSimulation() {
   if (!Module) return;
+  setSweepVisible(false);
   var inp = getInputs();
   var res = callWasm(inp);
   lastResult = res;
-  lastInputs = inp;
   renderResults(res);
   drawHistogram(res);
   showDiag(inp, res);
@@ -598,8 +622,12 @@ function runSimulation() {
 
 document.getElementById('runBtn').addEventListener('click', runSimulation);
 
-document.getElementById('sweepBtn').addEventListener('click', function () {
+sweepBtn.addEventListener('click', function () {
   if (!Module) return;
+  if (sweepActive) {
+    setSweepVisible(false);
+    return;
+  }
   var base = getInputs();
   var Ns = [20, 50, 100, 300, 1000];
   var sweepReps = Math.min(base.reps, 3000);
@@ -620,10 +648,11 @@ document.getElementById('sweepBtn').addEventListener('click', function () {
     sweep.push({ n: Ns[i], mean: r.mean_b1, bias: r.bias_b1, rmse: r.rmse_b1 });
   }
   lastSweep = sweep;
+  setSweepVisible(true);
   drawConvergence(sweep);
+
   var res = callWasm(base);
   lastResult = res;
-  lastInputs = base;
   renderResults(res);
   drawHistogram(res);
   showDiag(base, res);
@@ -674,6 +703,7 @@ for (var i = 0; i < presetBtns.length; i++) {
     var key = e.target.getAttribute('data-preset');
     var p = PRESETS[key];
     if (!p) return;
+    setSweepVisible(false);
     modelEl.value = String(p.m);
     updateModelUI(false);
     nEl.value = p.n;
