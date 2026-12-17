@@ -151,6 +151,7 @@
       <button id="powerBtn" class="btn-purple" disabled aria-pressed="false">Show Power &amp; Size Study</button>
       <button id="csvBtn" class="btn-secondary" disabled>Download CSV</button>
       <button id="shareBtn" class="btn-secondary" disabled>Copy Share Link</button>
+      <button id="refsBtn" class="btn-secondary" aria-pressed="false">Show References (APA 7th)</button>
     </div>
     <div class="note" id="modelHint"></div>
   </div>
@@ -265,7 +266,7 @@
   </div>
 </main>
 
-  <div class="card" id="referencesCard">
+  <div class="card" id="referencesCard" style="display:none">
     <h2>8. References (APA 7th Edition)</h2>
     <div class="note" style="margin-bottom:0.6rem">
       Methodological foundations for the estimators implemented in this lab:
@@ -811,6 +812,16 @@ document.getElementById('csvBtn').addEventListener('click', function(){
   var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='econ_mc_full_result.csv'; a.click();
 });
 
+var refsBtn = document.getElementById('refsBtn');
+var refsCard = document.getElementById('referencesCard');
+if (refsBtn && refsCard) {
+  refsBtn.addEventListener('click', function () {
+    var isHidden = refsCard.style.display === 'none' || !refsCard.style.display;
+    refsCard.style.display = isHidden ? 'block' : 'none';
+    refsBtn.textContent = isHidden ? 'Hide References (APA 7th)' : 'Show References (APA 7th)';
+    refsBtn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+  });
+}
 var PRESETS={
   ols:{m:0,n:50,reps:10000,b0:1.0,b1:0.5,p1:0,p2:0,t:5,s:42},
   het:{m:1,n:50,reps:10000,b0:1.0,b1:0.5,p1:4.0,p2:0,t:5,s:42},
