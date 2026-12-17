@@ -3,51 +3,249 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Econometric Monte Carlo (OLS) — WebAssembly</title>
+<title>Econ-MC | Ohio University</title>
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
-  h1 { font-size: 1.5rem; }
-  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1rem 0; }
-  label { display: flex; flex-direction: column; font-size: 0.9rem; }
-  input { padding: 0.4rem; font-size: 1rem; }
-  button { padding: 0.6rem 1rem; font-size: 1rem; cursor: pointer; margin-right: 0.5rem; }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
-  th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: right; }
-  th { background: #f5f5f5; text-align: left; }
-  .status { font-size: 0.9rem; color: #555; }
+  :root {
+    --ou-green: #00694E;
+    --ou-dark-green: #0B3B2C;
+    --ou-light: #F4F7F6;
+    --ou-white: #FFFFFF;
+    --ou-border: #D7E3DF;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--ou-light);
+    color: #1A2B25;
+  }
+
+  .ou-topbar {
+    height: 6px;
+    background: linear-gradient(90deg, var(--ou-green), var(--ou-dark-green));
+  }
+
+  header {
+    background: var(--ou-dark-green);
+    color: var(--ou-white);
+    padding: 1.2rem 1rem;
+    text-align: center;
+    border-bottom: 4px solid var(--ou-green);
+  }
+
+  .logo-wrap {
+    max-width: 420px;
+    margin: 0 auto 0.8rem auto;
+    background: var(--ou-green);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+  }
+
+  .logo-wrap img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 1.55rem;
+    letter-spacing: 0.02em;
+  }
+
+  header p {
+    margin: 0.35rem 0 0;
+    font-size: 0.92rem;
+    color: #CFE7DF;
+  }
+
+  main {
+    max-width: 760px;
+    margin: 1.5rem auto 2.5rem;
+    padding: 0 1rem;
+  }
+
+  .card {
+    background: var(--ou-white);
+    border: 1px solid var(--ou-border);
+    border-top: 5px solid var(--ou-green);
+    border-radius: 12px;
+    padding: 1.25rem;
+    box-shadow: 0 6px 20px rgba(11, 59, 44, 0.08);
+    margin-bottom: 1.25rem;
+  }
+
+  .card h2 {
+    margin-top: 0;
+    font-size: 1.1rem;
+    color: var(--ou-dark-green);
+    border-bottom: 1px solid var(--ou-border);
+    padding-bottom: 0.5rem;
+  }
+
+  .status {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ou-green);
+    margin-bottom: 1rem;
+  }
+
+  .form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+  }
+
+  label {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: var(--ou-dark-green);
+    gap: 0.3rem;
+  }
+
+  input {
+    padding: 0.5rem;
+    font-size: 1rem;
+    border: 1px solid #B8CCC6;
+    border-radius: 6px;
+  }
+
+  input:focus {
+    outline: 2px solid var(--ou-green);
+    border-color: var(--ou-green);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
+
+  button {
+    padding: 0.65rem 1.15rem;
+    font-size: 0.98rem;
+    font-weight: 600;
+    border-radius: 6px;
+    cursor: pointer;
+    border: 2px solid var(--ou-green);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background: var(--ou-green);
+    color: var(--ou-white);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--ou-dark-green);
+    border-color: var(--ou-dark-green);
+  }
+
+  .btn-secondary {
+    background: var(--ou-white);
+    color: var(--ou-green);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: #E8F2EF;
+  }
+
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-top: 0.5rem;
+  }
+
+  th, td {
+    border: 1px solid var(--ou-border);
+    padding: 0.55rem 0.75rem;
+    text-align: right;
+  }
+
+  th {
+    background: var(--ou-dark-green);
+    color: var(--ou-white);
+    text-align: left;
+  }
+
+  tr:nth-child(even) td {
+    background: #F8FBFA;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 0.85rem;
+    color: #4E665E;
+    padding: 1rem;
+    border-top: 3px solid var(--ou-green);
+    background: var(--ou-white);
+  }
 </style>
 </head>
 <body>
-<h1>Econometric Monte Carlo (OLS) — WebAssembly</h1>
-<p class="status" id="status">Loading WebAssembly module…</p>
 
-<div class="form">
-  <label>N (sample size)<input id="n" type="number" value="30" min="2" step="1"></label>
-  <label>Replications<input id="reps" type="number" value="10000" min="1" step="1"></label>
-  <label>True beta0<input id="beta0" type="number" value="1.0" step="0.1"></label>
-  <label>True beta1<input id="beta1" type="number" value="0.5" step="0.1"></label>
-  <label>Seed<input id="seed" type="number" value="42" step="1"></label>
-</div>
+<div class="ou-topbar"></div>
 
-<button id="runBtn" disabled>Run simulation</button>
-<button id="csvBtn" disabled>Download CSV</button>
+<header>
+  <div class="logo-wrap">
+    <img src="ohio-logo.jpg" alt="Ohio University Logo">
+  </div>
+  <h1>Econometric Monte Carlo Simulator</h1>
+  <p>OLS Finite-Sample Analysis · C++20 / WebAssembly</p>
+</header>
 
-<table id="results" style="display:none">
-  <thead>
-    <tr><th>Statistic</th><th>Value</th></tr>
-  </thead>
-  <tbody>
-    <tr><td>N</td><td id="r_n"></td></tr>
-    <tr><td>Replications</td><td id="r_reps"></td></tr>
-    <tr><td>True beta0</td><td id="r_beta0"></td></tr>
-    <tr><td>True beta1</td><td id="r_beta1"></td></tr>
-    <tr><td>Mean beta1^</td><td id="r_mean"></td></tr>
-    <tr><td>Bias</td><td id="r_bias"></td></tr>
-    <tr><td>SD</td><td id="r_sd"></td></tr>
-    <tr><td>RMSE</td><td id="r_rmse"></td></tr>
-  </tbody>
-</table>
+<main>
+  <div class="card">
+    <h2>Simulation Settings</h2>
+    <div class="status" id="status">Loading WebAssembly module…</div>
+
+    <div class="form">
+      <label>N (sample size)<input id="n" type="number" value="30" min="2" step="1"></label>
+      <label>Replications<input id="reps" type="number" value="10000" min="1" step="1"></label>
+      <label>True β₀<input id="beta0" type="number" value="1.0" step="0.1"></label>
+      <label>True β₁<input id="beta1" type="number" value="0.5" step="0.1"></label>
+      <label>Seed<input id="seed" type="number" value="42" step="1"></label>
+    </div>
+
+    <div class="actions">
+      <button id="runBtn" class="btn-primary" disabled>Run Simulation</button>
+      <button id="csvBtn" class="btn-secondary" disabled>Download CSV</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Results</h2>
+    <table id="results" style="display:none">
+      <thead>
+        <tr><th>Statistic</th><th>Value</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>N</td><td id="r_n"></td></tr>
+        <tr><td>Replications</td><td id="r_reps"></td></tr>
+        <tr><td>True β₀</td><td id="r_beta0"></td></tr>
+        <tr><td>True β₁</td><td id="r_beta1"></td></tr>
+        <tr><td>Mean β̂₁</td><td id="r_mean"></td></tr>
+        <tr><td>Bias</td><td id="r_bias"></td></tr>
+        <tr><td>SD</td><td id="r_sd"></td></tr>
+        <tr><td>RMSE</td><td id="r_rmse"></td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+
+<footer>
+  Gideon Ofosuhene · MA Economics, Ohio University
+</footer>
 
 <script src="econ_core.js"></script>
 <script>
@@ -109,3 +307,4 @@ document.getElementById('csvBtn').addEventListener('click', () => {
 </script>
 </body>
 </html>
+
