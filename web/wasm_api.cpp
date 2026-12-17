@@ -13,7 +13,7 @@ EMSCRIPTEN_KEEPALIVE
 const char* run_simulation_json(
     int model_id, int n, int reps, int t_periods,
     double beta0, double beta1, double param1, double param2,
-    double seed, int bootstrap_B
+    double seed, int bootstrap_B, int err_dist
 ) {
     MCConfig cfg;
     cfg.model_id = model_id;
@@ -21,6 +21,7 @@ const char* run_simulation_json(
     cfg.beta0 = beta0; cfg.beta1 = beta1;
     cfg.param1 = param1; cfg.param2 = param2;
     cfg.bootstrap_B = bootstrap_B;
+    cfg.err_dist = err_dist;
     cfg.seed = static_cast<uint64_t>(seed);
 
     MCResult res = run_simulation(cfg);
@@ -35,6 +36,8 @@ const char* run_simulation_json(
         << ",\"t_periods\":" << res.t_periods
         << ",\"beta0_true\":" << f(res.beta0_true)
         << ",\"beta1_true\":" << f(res.beta1_true)
+        << ",\"t_crit_used\":" << f(res.t_crit_used)
+        << ",\"err_dist_used\":" << res.err_dist_used
         << ",\"mean_b1\":" << f(res.mean_b1)
         << ",\"bias_b1\":" << f(res.bias_b1)
         << ",\"sd_b1\":" << f(res.sd_b1)
@@ -43,10 +46,19 @@ const char* run_simulation_json(
         << ",\"rejection_rate\":" << f(res.rejection_rate)
         << ",\"mean_se_classic\":" << f(res.mean_se_classic)
         << ",\"coverage_classic\":" << f(res.coverage_classic)
+        << ",\"rejection_classic\":" << f(res.rejection_classic)
         << ",\"mean_se_robust\":" << f(res.mean_se_robust)
         << ",\"coverage_robust\":" << f(res.coverage_robust)
-        << ",\"rejection_classic\":" << f(res.rejection_classic)
         << ",\"rejection_robust\":" << f(res.rejection_robust)
+        << ",\"mean_se_hc0\":" << f(res.mean_se_hc0)
+        << ",\"coverage_hc0\":" << f(res.coverage_hc0)
+        << ",\"rejection_hc0\":" << f(res.rejection_hc0)
+        << ",\"mean_se_hc2\":" << f(res.mean_se_hc2)
+        << ",\"coverage_hc2\":" << f(res.coverage_hc2)
+        << ",\"rejection_hc2\":" << f(res.rejection_hc2)
+        << ",\"mean_se_hc3\":" << f(res.mean_se_hc3)
+        << ",\"coverage_hc3\":" << f(res.coverage_hc3)
+        << ",\"rejection_hc3\":" << f(res.rejection_hc3)
         << ",\"mean_se_boot\":" << f(res.mean_se_boot)
         << ",\"coverage_boot\":" << f(res.coverage_boot)
         << ",\"rejection_boot\":" << f(res.rejection_boot)
@@ -92,6 +104,9 @@ const char* run_simulation_json(
         << ",\"did_rmse\":" << f(res.did_rmse)
         << ",\"did_coverage\":" << f(res.did_coverage)
         << ",\"trend_violation\":" << f(res.trend_violation)
+        << ",\"mc_simple_sd\":" << f(res.mc_simple_sd)
+        << ",\"mc_long_sd\":" << f(res.mc_long_sd)
+        << ",\"mc_vif\":" << f(res.mc_vif)
         << ",\"convergence_rate\":" << f(res.convergence_rate)
         << ",\"true_default_rate\":" << f(res.true_default_rate)
         << ",\"est_default_rate\":" << f(res.est_default_rate)
@@ -113,7 +128,7 @@ const char* run_simulation_json(
 
 EMSCRIPTEN_KEEPALIVE
 const char* run_ols_mc_json(int n, int reps, double beta0, double beta1, double seed) {
-    return run_simulation_json(0, n, reps, 1, beta0, beta1, 0.0, 0.0, seed, 0);
+    return run_simulation_json(0, n, reps, 1, beta0, beta1, 0.0, 0.0, seed, 0, 0);
 }
 
 }
