@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Econ-MC | Ohio University</title>
+<title>Econ-MC Lab | Ohio University</title>
 <style>
   :root {
     --ou-green: #00694E;
@@ -11,300 +11,412 @@
     --ou-light: #F4F7F6;
     --ou-white: #FFFFFF;
     --ou-border: #D7E3DF;
+    --ou-gold: #D4A017;
   }
-
   * { box-sizing: border-box; }
-
-  body {
-    margin: 0;
-    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-    background: var(--ou-light);
-    color: #1A2B25;
-  }
-
-  .ou-topbar {
-    height: 6px;
-    background: linear-gradient(90deg, var(--ou-green), var(--ou-dark-green));
-  }
-
-  header {
-    background: var(--ou-dark-green);
-    color: var(--ou-white);
-    padding: 1.2rem 1rem;
-    text-align: center;
-    border-bottom: 4px solid var(--ou-green);
-  }
-
-  .logo-wrap {
-    max-width: 420px;
-    margin: 0 auto 0.8rem auto;
-    background: var(--ou-green);
-    border-radius: 10px;
-    overflow: hidden;
-    box-shadow: 0 4px 14px rgba(0,0,0,0.25);
-  }
-
-  .logo-wrap img {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  header h1 {
-    margin: 0;
-    font-size: 1.55rem;
-    letter-spacing: 0.02em;
-  }
-
-  header p {
-    margin: 0.35rem 0 0;
-    font-size: 0.92rem;
-    color: #CFE7DF;
-  }
-
-  main {
-    max-width: 760px;
-    margin: 1.5rem auto 2.5rem;
-    padding: 0 1rem;
-  }
-
-  .card {
-    background: var(--ou-white);
-    border: 1px solid var(--ou-border);
-    border-top: 5px solid var(--ou-green);
-    border-radius: 12px;
-    padding: 1.25rem;
-    box-shadow: 0 6px 20px rgba(11, 59, 44, 0.08);
-    margin-bottom: 1.25rem;
-  }
-
-  .card h2 {
-    margin-top: 0;
-    font-size: 1.1rem;
-    color: var(--ou-dark-green);
-    border-bottom: 1px solid var(--ou-border);
-    padding-bottom: 0.5rem;
-  }
-
-  .status {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--ou-green);
-    margin-bottom: 1rem;
-  }
-
-  .form {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 0.85rem;
-    margin-bottom: 1rem;
-  }
-
-  label {
-    display: flex;
-    flex-direction: column;
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: var(--ou-dark-green);
-    gap: 0.3rem;
-  }
-
-  input {
-    padding: 0.5rem;
-    font-size: 1rem;
-    border: 1px solid #B8CCC6;
-    border-radius: 6px;
-  }
-
-  input:focus {
-    outline: 2px solid var(--ou-green);
-    border-color: var(--ou-green);
-  }
-
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-  }
-
-  button {
-    padding: 0.65rem 1.15rem;
-    font-size: 0.98rem;
-    font-weight: 600;
-    border-radius: 6px;
-    cursor: pointer;
-    border: 2px solid var(--ou-green);
-  }
-
-  button:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  .btn-primary {
-    background: var(--ou-green);
-    color: var(--ou-white);
-  }
-
-  .btn-primary:hover:not(:disabled) {
-    background: var(--ou-dark-green);
-    border-color: var(--ou-dark-green);
-  }
-
-  .btn-secondary {
-    background: var(--ou-white);
-    color: var(--ou-green);
-  }
-
-  .btn-secondary:hover:not(:disabled) {
-    background: #E8F2EF;
-  }
-
-  table {
-    border-collapse: collapse;
-    width: 100%;
-    margin-top: 0.5rem;
-  }
-
-  th, td {
-    border: 1px solid var(--ou-border);
-    padding: 0.55rem 0.75rem;
-    text-align: right;
-  }
-
-  th {
-    background: var(--ou-dark-green);
-    color: var(--ou-white);
-    text-align: left;
-  }
-
-  tr:nth-child(even) td {
-    background: #F8FBFA;
-  }
-
-  footer {
-    text-align: center;
-    font-size: 0.85rem;
-    color: #4E665E;
-    padding: 1rem;
-    border-top: 3px solid var(--ou-green);
-    background: var(--ou-white);
-  }
+  body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--ou-light); color: #1A2B25; }
+  .ou-topbar { height: 6px; background: linear-gradient(90deg, var(--ou-green), var(--ou-dark-green)); }
+  header { background: var(--ou-dark-green); color: var(--ou-white); padding: 1.2rem 1rem; text-align: center; border-bottom: 4px solid var(--ou-green); }
+  .logo-wrap { max-width: 360px; margin: 0 auto 0.8rem auto; background: var(--ou-green); border-radius: 10px; overflow: hidden; box-shadow: 0 4px 14px rgba(0,0,0,0.25); }
+  .logo-wrap img { display: block; width: 100%; height: auto; }
+  header h1 { margin: 0; font-size: 1.55rem; }
+  header p { margin: 0.35rem 0 0; font-size: 0.92rem; color: #CFE7DF; }
+  main { max-width: 960px; margin: 1.5rem auto 2.5rem; padding: 0 1rem; }
+  .card { background: var(--ou-white); border: 1px solid var(--ou-border); border-top: 5px solid var(--ou-green); border-radius: 12px; padding: 1.25rem; box-shadow: 0 6px 20px rgba(11,59,44,0.08); margin-bottom: 1.25rem; }
+  .card h2 { margin-top: 0; font-size: 1.1rem; color: var(--ou-dark-green); border-bottom: 1px solid var(--ou-border); padding-bottom: 0.5rem; }
+  .status { font-size: 0.9rem; font-weight: 600; color: var(--ou-green); margin-bottom: 1rem; }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.85rem; margin-bottom: 1rem; }
+  label { display: flex; flex-direction: column; font-size: 0.86rem; font-weight: 600; color: var(--ou-dark-green); gap: 0.3rem; }
+  input, select { padding: 0.5rem; font-size: 0.98rem; border: 1px solid #B8CCC6; border-radius: 6px; background: #fff; }
+  input:focus, select:focus { outline: 2px solid var(--ou-green); border-color: var(--ou-green); }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+  button { padding: 0.65rem 1.15rem; font-size: 0.96rem; font-weight: 600; border-radius: 6px; cursor: pointer; border: 2px solid var(--ou-green); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--ou-green); color: var(--ou-white); }
+  .btn-primary:hover:not(:disabled) { background: var(--ou-dark-green); border-color: var(--ou-dark-green); }
+  .btn-secondary { background: var(--ou-white); color: var(--ou-green); }
+  .btn-gold { background: var(--ou-gold); color: #111; border-color: #A67C00; }
+  table { border-collapse: collapse; width: 100%; margin-top: 0.5rem; }
+  th, td { border: 1px solid var(--ou-border); padding: 0.5rem 0.7rem; text-align: right; }
+  th { background: var(--ou-dark-green); color: var(--ou-white); text-align: left; }
+  tr:nth-child(even) td { background: #F8FBFA; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+  @media (max-width: 780px) { .grid2 { grid-template-columns: 1fr; } }
+  canvas { width: 100%; height: 260px; background: #FAFDFC; border: 1px solid var(--ou-border); border-radius: 8px; margin-top: 0.5rem; }
+  .note { font-size: 0.84rem; color: #3E5A50; margin-top: 0.45rem; line-height: 1.4; }
+  footer { text-align: center; font-size: 0.85rem; color: #4E665E; padding: 1rem; border-top: 3px solid var(--ou-green); background: var(--ou-white); }
 </style>
 </head>
 <body>
-
 <div class="ou-topbar"></div>
-
 <header>
-  <div class="logo-wrap">
-    <img src="ohio-logo.jpg" alt="Ohio University Logo">
-  </div>
-  <h1>Econometric Monte Carlo Simulator</h1>
-  <p>OLS Finite-Sample Analysis · C++20 / WebAssembly</p>
+  <div class="logo-wrap"><img src="ohio-logo.jpg" alt="Ohio University Logo"></div>
+  <h1>Econometric Monte Carlo Lab</h1>
+  <p>OLS &middot; Heteroskedasticity (HC1) &middot; IV/2SLS &middot; Panel FE vs Pooled &middot; Logit MLE</p>
 </header>
 
 <main>
   <div class="card">
-    <h2>Simulation Settings</h2>
-    <div class="status" id="status">Loading WebAssembly module…</div>
-
+    <h2>1. Model &amp; Simulation Settings</h2>
+    <div class="status" id="status">Loading WebAssembly module...</div>
     <div class="form">
-      <label>N (sample size)<input id="n" type="number" value="30" min="2" step="1"></label>
+      <label>Model / DGP
+        <select id="model">
+          <option value="0">OLS (Homoskedastic)</option>
+          <option value="1">Heteroskedasticity + Robust HC1 SE</option>
+          <option value="2">IV / 2SLS (Endogeneity &amp; Weak Instruments)</option>
+          <option value="3">Panel FE vs Pooled OLS</option>
+          <option value="4">Logit Credit Default (MLE)</option>
+        </select>
+      </label>
+      <label><span id="lblN">N (sample size)</span><input id="n" type="number" value="30" min="2" step="1"></label>
       <label>Replications<input id="reps" type="number" value="10000" min="1" step="1"></label>
-      <label>True β₀<input id="beta0" type="number" value="1.0" step="0.1"></label>
-      <label>True β₁<input id="beta1" type="number" value="0.5" step="0.1"></label>
+      <label><span id="lblBeta0">True &beta;<sub>0</sub> (intercept)</span><input id="beta0" type="number" value="1.0" step="0.1"></label>
+      <label>True &beta;<sub>1</sub> (slope)<input id="beta1" type="number" value="0.5" step="0.1"></label>
       <label>Seed<input id="seed" type="number" value="42" step="1"></label>
+
+      <label id="wrapP1" style="display:none">&gamma; (Heteroskedasticity)<input id="p1" type="number" value="2.0" step="0.5"></label>
+      <label id="wrapP2" style="display:none">&pi;<sub>1</sub> (Instrument strength)<input id="p2" type="number" value="0.5" step="0.1"></label>
+      <label id="wrapT" style="display:none">T (Panel periods)<input id="tperiods" type="number" value="5" min="2" step="1"></label>
     </div>
 
     <div class="actions">
       <button id="runBtn" class="btn-primary" disabled>Run Simulation</button>
+      <button id="sweepBtn" class="btn-gold" disabled>Run Convergence Sweep (N &rarr; &infin;)</button>
       <button id="csvBtn" class="btn-secondary" disabled>Download CSV</button>
+    </div>
+    <div class="note" id="modelHint"></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>2. Sampling Distribution of &beta;&#770;<sub>1</sub></h2>
+      <canvas id="histCanvas" width="440" height="260"></canvas>
+      <div class="note" id="histNote">Run a simulation to see the distribution of estimates across replications.</div>
+    </div>
+    <div class="card">
+      <h2>3. Asymptotic Convergence (RMSE &amp; Bias vs N)</h2>
+      <canvas id="convCanvas" width="440" height="260"></canvas>
+      <div class="note" id="convNote">Click "Run Convergence Sweep" to watch RMSE shrink toward zero as N increases.</div>
     </div>
   </div>
 
   <div class="card">
-    <h2>Results</h2>
-    <table id="results" style="display:none">
-      <thead>
-        <tr><th>Statistic</th><th>Value</th></tr>
-      </thead>
-      <tbody>
-        <tr><td>N</td><td id="r_n"></td></tr>
-        <tr><td>Replications</td><td id="r_reps"></td></tr>
-        <tr><td>True β₀</td><td id="r_beta0"></td></tr>
-        <tr><td>True β₁</td><td id="r_beta1"></td></tr>
-        <tr><td>Mean β̂₁</td><td id="r_mean"></td></tr>
-        <tr><td>Bias</td><td id="r_bias"></td></tr>
-        <tr><td>SD</td><td id="r_sd"></td></tr>
-        <tr><td>RMSE</td><td id="r_rmse"></td></tr>
-      </tbody>
+    <h2>4. Simulation Results</h2>
+    <table id="resultsTable">
+      <thead><tr><th>Metric</th><th>Value</th></tr></thead>
+      <tbody id="resultsBody"><tr><td colspan="2">Run a simulation first.</td></tr></tbody>
     </table>
   </div>
 </main>
 
-<footer>
-  Gideon Ofosuhene · MA Economics, Ohio University
-</footer>
+<footer>Gideon Ofosuhene &middot; MA Economics, Ohio University &middot; C++20 / WebAssembly</footer>
 
 <script src="econ_core.js"></script>
 <script>
 let Module = null;
 let lastResult = null;
+let lastSweep = null;
+
+const modelEl = document.getElementById('model');
+const wrapP1 = document.getElementById('wrapP1');
+const wrapP2 = document.getElementById('wrapP2');
+const wrapT = document.getElementById('wrapT');
+const p1El = document.getElementById('p1');
+const p2El = document.getElementById('p2');
+const lblN = document.getElementById('lblN');
+const lblBeta0 = document.getElementById('lblBeta0');
+const modelHint = document.getElementById('modelHint');
+
+function updateModelUI() {
+  const m = parseInt(modelEl.value, 10);
+  wrapP1.style.display = 'none';
+  wrapP2.style.display = 'none';
+  wrapT.style.display = 'none';
+  lblN.textContent = 'N (sample size)';
+  lblBeta0.innerHTML = 'True &beta;<sub>0</sub> (intercept)';
+
+  if (m === 1) {
+    wrapP1.style.display = 'flex';
+    wrapP1.firstChild.textContent = '\u03b3 (Heteroskedasticity; 0 = Homoskedastic) ';
+    p1El.value = 2.0;
+    modelHint.textContent = 'Heteroskedastic DGP: Var(e|x) = 1 + gamma * x^2. Compare Classical SE vs Robust HC1 SE and 95% CI coverage.';
+  } else if (m === 2) {
+    wrapP1.style.display = 'flex';
+    wrapP2.style.display = 'flex';
+    wrapP1.firstChild.textContent = '\u03c1 (Endogeneity: corr(u, v)) ';
+    wrapP2.firstChild.textContent = '\u03c0\u2081 (Instrument strength) ';
+    p1El.value = 0.8;
+    p2El.value = 0.5;
+    modelHint.textContent = 'Endogenous x = 0.5 + pi1*z + v; y = b0 + b1*x + u with corr(u,v)=rho. Compare OLS bias vs IV/2SLS and First-stage F.';
+  } else if (m === 3) {
+    wrapP1.style.display = 'flex';
+    wrapT.style.display = 'flex';
+    wrapP1.firstChild.textContent = '\u03c1_FE (corr(c_i, x)) ';
+    lblN.textContent = 'N (number of entities)';
+    p1El.value = 0.8;
+    modelHint.textContent = 'Panel y_it = b0 + b1*x_it + c_i + u_it. When rho_FE != 0, Pooled OLS is biased while Fixed Effects (Within) is unbiased.';
+  } else if (m === 4) {
+    lblBeta0.innerHTML = 'True &beta;<sub>0</sub> (negative = rare defaults)';
+    modelHint.textContent = 'Logit binary default: P(y=1) = 1/(1+exp(-(b0+b1*x))). Try beta0 = -1 or -2.5 for rare credit defaults.';
+  } else {
+    modelHint.textContent = 'Homoskedastic linear regression y = b0 + b1*x + e with e ~ N(0,1). OLS is unbiased; RMSE shrinks as N grows.';
+  }
+}
+modelEl.addEventListener('change', updateModelUI);
+updateModelUI();
 
 createEconMC().then(m => {
   Module = m;
   document.getElementById('status').textContent = 'WebAssembly ready.';
   document.getElementById('runBtn').disabled = false;
+  document.getElementById('sweepBtn').disabled = false;
 });
+
+function getInputs() {
+  return {
+    model_id: parseInt(modelEl.value, 10),
+    n: Math.max(2, parseInt(document.getElementById('n').value, 10)),
+    reps: Math.max(1, parseInt(document.getElementById('reps').value, 10)),
+    t_periods: Math.max(2, parseInt(document.getElementById('tperiods').value, 10)),
+    beta0: parseFloat(document.getElementById('beta0').value),
+    beta1: parseFloat(document.getElementById('beta1').value),
+    param1: parseFloat(p1El.value),
+    param2: parseFloat(p2El.value),
+    seed: parseFloat(document.getElementById('seed').value)
+  };
+}
+
+function callWasm(inp) {
+  const ptr = Module._run_simulation_json(
+    inp.model_id, inp.n, inp.reps, inp.t_periods,
+    inp.beta0, inp.beta1, inp.param1, inp.param2, inp.seed
+  );
+  return JSON.parse(Module.UTF8ToString(ptr));
+}
+
+function drawHistogram(res) {
+  const c = document.getElementById('histCanvas');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#FAFDFC';
+  ctx.fillRect(0, 0, W, H);
+
+  const counts = res.hist_counts || [];
+  const maxC = Math.max(1, ...counts);
+  const padL = 40, padR = 20, padT = 20, padB = 35;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  ctx.strokeStyle = '#B8CCC6';
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, H - padB);
+  ctx.lineTo(W - padR, H - padB);
+  ctx.stroke();
+
+  const nBins = counts.length || 25;
+  const bw = plotW / nBins;
+  for (let i = 0; i < counts.length; i++) {
+    const bh = (counts[i] / maxC) * plotH;
+    ctx.fillStyle = '#00694E';
+    ctx.fillRect(padL + i * bw, H - padB - bh, Math.max(1, bw - 1), bh);
+  }
+
+  const span = (res.hist_max - res.hist_min) || 1;
+  const xOf = v => padL + ((v - res.hist_min) / span) * plotW;
+
+  // True beta1 line (red dashed)
+  const xTrue = Math.max(padL, Math.min(W - padR, xOf(res.beta1_true)));
+  ctx.strokeStyle = '#C0392B';
+  ctx.setLineDash([5, 4]);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(xTrue, padT);
+  ctx.lineTo(xTrue, H - padB);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Mean estimate line (gold)
+  const xMean = Math.max(padL, Math.min(W - padR, xOf(res.mean_b1)));
+  ctx.strokeStyle = '#D4A017';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(xMean, padT);
+  ctx.lineTo(xMean, H - padB);
+  ctx.stroke();
+
+  ctx.fillStyle = '#1A2B25';
+  ctx.font = '11px system-ui';
+  ctx.fillText(res.hist_min.toFixed(2), padL - 10, H - 12);
+  ctx.fillText(res.hist_max.toFixed(2), W - padR - 30, H - 12);
+
+  document.getElementById('histNote').innerHTML =
+    'Red dashed = True &beta;<sub>1</sub> (' + res.beta1_true.toFixed(3) +
+    ') &middot; Gold = Mean estimate (' + res.mean_b1.toFixed(4) +
+    ') &middot; SD = ' + res.sd_b1.toFixed(4);
+}
+
+function drawConvergence(sweep) {
+  const c = document.getElementById('convCanvas');
+  const ctx = c.getContext('2d');
+  const W = c.width, H = c.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#FAFDFC';
+  ctx.fillRect(0, 0, W, H);
+
+  const padL = 45, padR = 20, padT = 20, padB = 35;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const rmses = sweep.map(p => p.rmse);
+  const biases = sweep.map(p => Math.abs(p.bias));
+  const maxY = Math.max(0.01, ...rmses, ...biases) * 1.15;
+
+  ctx.strokeStyle = '#B8CCC6';
+  ctx.beginPath();
+  ctx.moveTo(padL, padT);
+  ctx.lineTo(padL, H - padB);
+  ctx.lineTo(W - padR, H - padB);
+  ctx.stroke();
+
+  const nPts = sweep.length;
+  const xOf = i => padL + (nPts > 1 ? (i / (nPts - 1)) * plotW : plotW / 2);
+  const yOf = v => H - padB - (v / maxY) * plotH;
+
+  // RMSE curve (green)
+  ctx.strokeStyle = '#00694E';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  sweep.forEach((p, i) => {
+    if (i === 0) ctx.moveTo(xOf(i), yOf(p.rmse));
+    else ctx.lineTo(xOf(i), yOf(p.rmse));
+  });
+  ctx.stroke();
+
+  // |Bias| curve (gold)
+  ctx.strokeStyle = '#D4A017';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  sweep.forEach((p, i) => {
+    if (i === 0) ctx.moveTo(xOf(i), yOf(Math.abs(p.bias)));
+    else ctx.lineTo(xOf(i), yOf(Math.abs(p.bias)));
+  });
+  ctx.stroke();
+
+  // Points & labels
+  ctx.fillStyle = '#1A2B25';
+  ctx.font = '11px system-ui';
+  sweep.forEach((p, i) => {
+    ctx.fillStyle = '#00694E';
+    ctx.beginPath(); ctx.arc(xOf(i), yOf(p.rmse), 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillText('N=' + p.n, xOf(i) - 14, H - 12);
+  });
+
+  ctx.fillText(maxY.toFixed(3), 6, padT + 8);
+  document.getElementById('convNote').innerHTML =
+    'Green = RMSE (shrinks as N grows) &middot; Gold = |Bias|. As N &rarr; &infin;, the estimator converges to the true value.';
+}
+
+function renderResults(res) {
+  const rows = [];
+  const add = (k, v) => rows.push('<tr><td>' + k + '</td><td>' + v + '</td></tr>');
+
+  add('Model ID', res.model_id);
+  add('N', res.n);
+  add('Replications', res.reps);
+  add('True &beta;<sub>1</sub>', res.beta1_true.toFixed(4));
+  add('Mean estimate', res.mean_b1.toFixed(6));
+  add('Bias', res.bias_b1.toExponential(3));
+  add('Empirical SD', res.sd_b1.toFixed(6));
+  add('RMSE', res.rmse_b1.toFixed(6));
+
+  if (res.model_id === 1) {
+    add('Avg Classical SE', res.mean_se_classic.toFixed(6));
+    add('Classical 95% CI Coverage', (res.coverage_classic * 100).toFixed(2) + '%');
+    add('Avg Robust HC1 SE', res.mean_se_robust.toFixed(6));
+    add('Robust 95% CI Coverage', (res.coverage_robust * 100).toFixed(2) + '%');
+  } else if (res.model_id === 2) {
+    add('OLS Mean (biased)', res.ols_mean.toFixed(6));
+    add('OLS Bias', res.ols_bias.toExponential(3));
+    add('OLS RMSE', res.ols_rmse.toFixed(6));
+    add('IV/2SLS Mean', res.iv_mean.toFixed(6));
+    add('IV/2SLS Bias', res.iv_bias.toExponential(3));
+    add('IV/2SLS RMSE', res.iv_rmse.toFixed(6));
+    add('IV 95% CI Coverage', (res.iv_coverage * 100).toFixed(2) + '%');
+    add('Avg First-Stage F', res.mean_first_stage_F.toFixed(2));
+  } else if (res.model_id === 3) {
+    add('Pooled OLS Mean (biased)', res.pooled_mean.toFixed(6));
+    add('Pooled OLS Bias', res.pooled_bias.toExponential(3));
+    add('Pooled OLS RMSE', res.pooled_rmse.toFixed(6));
+    add('FE (Within) Mean', res.fe_mean.toFixed(6));
+    add('FE (Within) Bias', res.fe_bias.toExponential(3));
+    add('FE (Within) SD', res.fe_sd.toFixed(6));
+    add('FE (Within) RMSE', res.fe_rmse.toFixed(6));
+    add('FE 95% CI Coverage', (res.fe_coverage * 100).toFixed(2) + '%');
+  } else if (res.model_id === 4) {
+    add('MLE Convergence Rate', (res.convergence_rate * 100).toFixed(2) + '%');
+    add('True Avg Default Prob', (res.true_default_rate * 100).toFixed(2) + '%');
+    add('Sample Avg Default Rate', (res.est_default_rate * 100).toFixed(2) + '%');
+  }
+  document.getElementById('resultsBody').innerHTML = rows.join('');
+}
 
 document.getElementById('runBtn').addEventListener('click', () => {
   if (!Module) return;
-  const n = parseInt(document.getElementById('n').value, 10);
-  const reps = parseInt(document.getElementById('reps').value, 10);
-  const beta0 = parseFloat(document.getElementById('beta0').value);
-  const beta1 = parseFloat(document.getElementById('beta1').value);
-  const seed = parseFloat(document.getElementById('seed').value);
-
-  const ptr = Module._run_ols_mc_json(n, reps, beta0, beta1, seed);
-  const json = Module.UTF8ToString(ptr);
-  const res = JSON.parse(json);
+  const inp = getInputs();
+  const res = callWasm(inp);
   lastResult = res;
+  renderResults(res);
+  drawHistogram(res);
+  document.getElementById('csvBtn').disabled = false;
+});
 
-  document.getElementById('r_n').textContent = res.n;
-  document.getElementById('r_reps').textContent = res.reps;
-  document.getElementById('r_beta0').textContent = res.beta0_true.toFixed(4);
-  document.getElementById('r_beta1').textContent = res.beta1_true.toFixed(4);
-  document.getElementById('r_mean').textContent = res.mean_beta1.toFixed(6);
-  document.getElementById('r_bias').textContent = res.bias_beta1.toExponential(3);
-  document.getElementById('r_sd').textContent = res.sd_beta1.toFixed(6);
-  document.getElementById('r_rmse').textContent = res.rmse_beta1.toFixed(6);
-  document.getElementById('results').style.display = 'table';
+document.getElementById('sweepBtn').addEventListener('click', () => {
+  if (!Module) return;
+  const base = getInputs();
+  const Ns = [20, 50, 100, 300, 1000];
+  const sweepReps = Math.min(base.reps, 3000);
+  const sweep = [];
+  for (const nVal of Ns) {
+    const cfg = Object.assign({}, base, { n: nVal, reps: sweepReps });
+    if (base.model_id === 3) cfg.t_periods = base.t_periods;
+    const r = callWasm(cfg);
+    sweep.push({ n: nVal, mean: r.mean_b1, bias: r.bias_b1, rmse: r.rmse_b1 });
+  }
+  lastSweep = sweep;
+  drawConvergence(sweep);
+  lastResult = callWasm(base);
+  renderResults(lastResult);
+  drawHistogram(lastResult);
   document.getElementById('csvBtn').disabled = false;
 });
 
 document.getElementById('csvBtn').addEventListener('click', () => {
   if (!lastResult) return;
-  const header = 'n,reps,beta0_true,beta1_true,mean_beta1,bias_beta1,sd_beta1,rmse_beta1';
-  const row = [
-    lastResult.n,
-    lastResult.reps,
-    lastResult.beta0_true,
-    lastResult.beta1_true,
-    lastResult.mean_beta1,
-    lastResult.bias_beta1,
-    lastResult.sd_beta1,
-    lastResult.rmse_beta1
-  ].join(',');
-  const blob = new Blob([header + '\n' + row + '\n'], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
+  let lines = ['metric,value'];
+  lines.push('model_id,' + lastResult.model_id);
+  lines.push('n,' + lastResult.n);
+  lines.push('reps,' + lastResult.reps);
+  lines.push('beta1_true,' + lastResult.beta1_true);
+  lines.push('mean_b1,' + lastResult.mean_b1);
+  lines.push('bias_b1,' + lastResult.bias_b1);
+  lines.push('sd_b1,' + lastResult.sd_b1);
+  lines.push('rmse_b1,' + lastResult.rmse_b1);
+  if (lastSweep) {
+    lines.push('');
+    lines.push('sweep_n,sweep_mean,sweep_bias,sweep_rmse');
+    for (const s of lastSweep) {
+      lines.push([s.n, s.mean, s.bias, s.rmse].join(','));
+    }
+  }
+  const blob = new Blob([lines.join('\n') + '\n'], { type: 'text/csv' });
   const a = document.createElement('a');
-  a.href = url;
-  a.download = 'econ_mc_result.csv';
+  a.href = URL.createObjectURL(blob);
+  a.download = 'econ_mc_full_result.csv';
   a.click();
-  URL.revokeObjectURL(url);
 });
 </script>
 </body>
 </html>
-
